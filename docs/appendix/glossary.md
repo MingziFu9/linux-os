@@ -137,6 +137,14 @@ description: 本书主要术语的中英文名称、简明定义和例子，按�
 
 | 术语 | 英文 | 定义 | 例子 |
 |---|---|---|---|
+| <span id="g-IP-地址"></span>IP 地址 | IP Address | 网络上每台设备的“门牌号”，常见的 IPv4 地址写成 4 段 0～255 的数字，后面的 /24 表示前 3 段是网络号 | inet 10.0.2.15/24 |
+| <span id="g-网关"></span>网关 | Gateway | 通往其他网络的“出口”，发往本网段以外的数据都先交给它转发，ip route 里 default via 后面就是默认网关 | default via 10.0.2.2 dev ens4 |
+| <span id="g-DNS"></span>DNS | Domain Name System | 域名系统，把 www.ubuntu.com 这样的名字翻译成 IP 地址，像电话簿 | resolvectl query www.ubuntu.com |
+| <span id="g-端口"></span>端口 | Port | 同一台主机上区分不同服务的编号（0～65535），像大楼里的房间号；SSH 用 22，网页用 80 | 0.0.0.0:80 由 nginx 监听 |
+| <span id="g-SSH"></span>SSH | Secure Shell | 加密的远程登录协议和工具，可以在自己的电脑上安全地操作远方的服务器、传文件 | ssh xiaoxu@203.0.113.10 |
+| <span id="g-密钥对"></span>密钥对 | Key Pair | 一起生成的私钥和公钥，公钥像锁可以公开，私钥像钥匙只能自己保管；SSH 用它代替密码登录 | ~/.ssh/id_ed25519 和 id_ed25519.pub |
+| <span id="g-防火墙"></span>防火墙 | Firewall | 按规则决定哪些网络连接可以进出主机的程序，规则从上往下匹配，Ubuntu 用 ufw，openEuler 用 firewalld | sudo ufw allow 80/tcp |
+| <span id="g-反向代理"></span>反向代理 | Reverse Proxy | 站在应用前面接收用户请求、再转给后面应用的服务器，用户只和它打交道；Nginx 最常用作反向代理 | proxy_pass http://127.0.0.1:8000; |
 
 ## 第 10 章 Shell 脚本编程与综合项目
 

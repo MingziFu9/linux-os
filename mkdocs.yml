@@ -64,6 +64,8 @@ nav:
     - "进程状态与信号": sims/proc-states/index.md
     - "负载仪表盘": sims/load-dash/index.md
     - "分区与挂载": sims/mount-map/index.md
+    - "防火墙规则匹配": sims/fw-rules/index.md
+    - "SSH 密钥登录": sims/ssh-key/index.md
   - 学习图谱: learning-graph/index.md
   - 常见问题: faq/index.md
   - "在线模拟卷": mock-exam.md

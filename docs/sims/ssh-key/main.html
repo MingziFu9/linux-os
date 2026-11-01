@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSH 密钥登录</title>
+<link rel="stylesheet" href="../common/sim.css">
+<style>
+svg { width:100%; height:auto; max-height:340px; }
+.host rect.frame { fill:#fafafa; stroke:#cfd8dc; stroke-width:2; }
+.host text.h { font-size:14px; font-weight:600; }
+.slot rect { fill:#fff; stroke:#cfd8dc; stroke-width:1.5; }
+.slot text { font-size:12px; }
+.slot.on rect { fill:var(--soft); stroke:var(--accent); stroke-width:2.5; }
+.slot.bad rect { fill:#ffebee; stroke:var(--neg); stroke-width:2.5; }
+.slot.dim { opacity:.35; }
+.wire { stroke:#b0bec5; stroke-width:2; stroke-dasharray:6 5; }
+#pkt { transition:transform .7s ease; }
+#pkt rect { fill:#fff8e1; stroke:var(--warn); stroke-width:2; }
+#pkt text { font-size:12px; }
+.term { background:#1e1e1e; color:#e0e0e0; font-family:Consolas,monospace; font-size:12px; padding:8px; border-radius:6px; white-space:pre-wrap; height:170px; overflow-y:auto; }
+.term .p { color:#81c784; } .term .w { color:#ffd54f; } .term .k { color:#ef9a9a; }
+.steps { font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+<h1>SSH 密钥登录：公钥是锁，私钥是钥匙</h1>
+<div class="sub">选一个场景，再点“下一步”，看小许的电脑和服务器之间一步步交换了什么。终端里的文字来自编者在 Ubuntu 24.04 上的实测。注意：<b>私钥从头到尾没有离开小许的电脑</b>。</div>
+<div class="row" id="scen"></div>
+<svg viewBox="0 0 640 305">
+  <line class="wire" x1="130" y1="250" x2="130" y2="278"/><line class="wire" x1="510" y1="250" x2="510" y2="278"/><line class="wire" x1="130" y1="278" x2="510" y2="278"/>
+  <text x="320" y="298" text-anchor="middle" font-size="11" fill="#78909c">网络（203.0.113.10:22）</text>
+  <g class="host"><rect class="frame" x="10" y="10" width="240" height="240" rx="12"/><text class="h" x="130" y="34" text-anchor="middle">小许的电脑 laptop</text>
+    <g class="slot" id="s-priv"><rect x="25" y="50" width="210" height="44" rx="8"/><text x="38" y="70">🔑 私钥 id_ed25519</text><text x="38" y="86" fill="#78909c">只有自己有，权限 600</text></g>
+    <g class="slot" id="s-pub"><rect x="25" y="104" width="210" height="44" rx="8"/><text x="38" y="124">🔒 公钥 id_ed25519.pub</text><text x="38" y="140" fill="#78909c">可以随便给别人</text></g>
+    <g class="slot" id="s-kh"><rect x="25" y="158" width="210" height="44" rx="8"/><text x="38" y="178">📒 known_hosts</text><text x="38" y="194" fill="#78909c" id="t-kh">记着去过的服务器指纹</text></g>
+  </g>
+  <g class="host"><rect class="frame" x="390" y="10" width="240" height="240" rx="12"/><text class="h" x="510" y="34" text-anchor="middle">服务器 xinghuo</text>
+    <g class="slot" id="s-hk"><rect x="405" y="50" width="210" height="44" rx="8"/><text x="418" y="70">🪪 主机密钥</text><text x="418" y="86" fill="#78909c">服务器的“身份证”</text></g>
+    <g class="slot" id="s-ak"><rect x="405" y="104" width="210" height="44" rx="8"/><text x="418" y="124">🚪 ~/.ssh/authorized_keys</text><text x="418" y="140" fill="#78909c" id="t-ak">门上装的锁（公钥）</text></g>
+    <g class="slot" id="s-sshd"><rect x="405" y="158" width="210" height="44" rx="8"/><text x="418" y="178">🛡 sshd 服务</text><text x="418" y="194" fill="#78909c" id="t-sshd">PasswordAuthentication no</text></g>
+  </g>
+  <g id="pkt" style="opacity:0"><rect x="0" y="0" width="150" height="40" rx="8"/><text x="75" y="17" text-anchor="middle" id="pk1"></text><text x="75" y="32" text-anchor="middle" id="pk2" fill="#78909c"></text></g>
+</svg>
+<div class="row"><button id="prev">上一步</button><button class="main" id="next">下一步</button><span class="steps" id="cnt"></span></div>
+<div class="msg" id="msg"></div>
+<div class="term" id="term"></div>
+<script>
+(function () {
+var LP = "<span class='p'>xiaoxu@laptop:~$</span> ";
+var SP = "<span class='p'>xiaoxu@xinghuo:~$</span> ";
+// 每一步：on 高亮的格子，bad 标红的格子，pkt [方向, 第1行, 第2行]，msg 说明，out 终端新增的行
+var S = {
+  prep: { name: "① 准备钥匙", steps: [
+    { on: [], msg: "小许想用密钥登录服务器。先在<b>自己的电脑</b>上生成一对钥匙。", out: [] },
+    { on: ["s-priv", "s-pub"], msg: "<code>ssh-keygen</code> 一次生成两个文件：私钥（钥匙）和公钥（锁）。三个问题都直接回车即可。", out: [LP + 'ssh-keygen -t ed25519 -C "xiaoxu@laptop"', "Generating public/private ed25519 key pair.", "Enter file in which to save the key (/home/xiaoxu/.ssh/id_ed25519):", "Enter passphrase (empty for no passphrase):", "Enter same passphrase again:", "Your identification has been saved in /home/xiaoxu/.ssh/id_ed25519", "Your public key has been saved in /home/xiaoxu/.ssh/id_ed25519.pub"] },
+    { on: ["s-pub"], pkt: [1, "🔒 公钥", "ssh-copy-id 送过去"], msg: "<code>ssh-copy-id</code> 把<b>公钥</b>送到服务器。这一次还要输入服务器密码，因为门上还没有你的锁。", out: [LP + "ssh-copy-id xiaoxu@203.0.113.10", "/usr/bin/ssh-copy-id: INFO: 1 key(s) remain to be installed -- if you are prompted now it is to install the new keys", "xiaoxu@203.0.113.10's password:"] },
+    { on: ["s-ak"], ak: "已装上 xiaoxu@laptop 的锁", msg: "公钥被追加到服务器上 <code>~/.ssh/authorized_keys</code> 的末尾。相当于在门上装了一把只有小许的钥匙能开的锁。", out: ["", "Number of key(s) added: 1", "", "Now try logging into the machine, with:   \"ssh 'xiaoxu@203.0.113.10'\""] }
+  ]},
+  login: { name: "② 密钥登录", ak: "已装上 xiaoxu@laptop 的锁", steps: [
+    { on: [], msg: "钥匙准备好了。现在小许输入 <code>ssh xiaoxu@203.0.113.10</code>，看看背后发生了什么。", out: [LP + "ssh xiaoxu@203.0.113.10"] },
+    { on: ["s-hk"], pkt: [-1, "🪪 主机公钥", "我是 xinghuo"], msg: "第一步是<b>服务器先证明自己</b>：它出示主机密钥。这样小许不会连到冒充的服务器上。", out: [] },
+    { on: ["s-kh"], msg: "小许的电脑在 <code>known_hosts</code> 里找到了这台服务器的指纹，而且和这次的一样，于是不再提问。（第一次连接时找不到，才会问 yes/no。）", out: [] },
+    { on: ["s-pub"], pkt: [1, "我想用这把锁开门", "公钥 ED25519 SHA256:95Lq…"], msg: "小许的电脑告诉服务器：我想用这把公钥对应的钥匙开门。", out: [] },
+    { on: ["s-ak"], pkt: [-1, "🎲 一道随机题", "请用你的钥匙签个名"], msg: "服务器在 <code>authorized_keys</code> 里找到了这把锁，于是出一道每次都不同的随机题。", out: [] },
+    { on: ["s-priv"], pkt: [1, "✍ 签名", "用私钥算出来的"], msg: "小许的电脑用<b>私钥</b>对随机题签名，只把<b>签名</b>发回去。私钥本身从不上网。", out: [] },
+    { on: ["s-ak", "s-sshd"], msg: "服务器用门上的公钥核对签名：对上了，说明对方确实拿着钥匙。登录成功，全程不需要密码。", out: ["Last login: Sun Nov  1 15:11:57 2026 from 203.0.113.100", SP] }
+  ]},
+  nokey: { name: "③ 门上没有你的锁", steps: [
+    { on: [], msg: "如果服务器上没有你的公钥（换了电脑、或者 authorized_keys 被改了），会怎样？服务器已经关闭了密码登录。", out: [LP + "ssh xiaoxu@203.0.113.10"] },
+    { on: ["s-hk", "s-kh"], pkt: [-1, "🪪 主机公钥", "我是 xinghuo"], msg: "服务器照样先证明自己，指纹也对得上。", out: [] },
+    { on: ["s-pub"], pkt: [1, "我想用这把锁开门", "公钥 ED25519 SHA256:…"], msg: "电脑提出用某把公钥登录……", out: [] },
+    { on: [], bad: ["s-ak"], ak: "找不到这把锁", msg: "服务器在 <code>authorized_keys</code> 里找不到这把锁。密码登录又关了，没有别的办法，只能拒绝。", out: [] },
+    { on: [], bad: ["s-sshd"], msg: "结果就是 <b>Permission denied (publickey)</b>。括号里只剩 publickey，说明服务器只接受密钥。解决：用还能登录的方式（比如云控制台）把新公钥加进 authorized_keys。", out: ["xiaoxu@203.0.113.10: <span class='k'>Permission denied (publickey).</span>", LP] }
+  ]},
+  fake: { name: "④ 服务器指纹变了", steps: [
+    { on: [], msg: "如果服务器重装了系统，或者有人在中间冒充服务器，主机密钥就会变。", out: [LP + "ssh xinghuo"] },
+    { on: [], bad: ["s-hk"], pkt: [-1, "🪪 主机公钥", "指纹和上次不一样！"], msg: "服务器出示的主机密钥和 known_hosts 里记的不一样。", out: [] },
+    { on: [], bad: ["s-kh"], kh: "记录对不上！", msg: "SSH 立刻停下，打出一大段警告，<b>不会</b>把你的签名发过去。先问清楚服务器是不是重装过；确认是重装后，再用提示里的 <code>ssh-keygen -R</code> 删掉旧记录。", out: ["<span class='w'>@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@", "@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @", "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@</span>", "IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!", "……", "  ssh-keygen -f '/home/xiaoxu/.ssh/known_hosts' -R '203.0.113.10'", "Host key for 203.0.113.10 has changed and you have requested strict checking.", "<span class='k'>Host key verification failed.</span>", LP] }
+  ]}
+};
+var cur = "prep", i = 0;
+var scen = document.getElementById("scen");
+Object.keys(S).forEach(function (k) {
+  var b = document.createElement("button"); b.textContent = S[k].name; b.id = "b-" + k;
+  b.onclick = function () { cur = k; i = 0; draw(); }; scen.appendChild(b);
+});
+function $(id) { return document.getElementById(id); }
+function draw() {
+  Object.keys(S).forEach(function (k) { $("b-" + k).className = k === cur ? "on" : ""; });
+  var sc = S[cur], st = sc.steps[i];
+  ["s-priv", "s-pub", "s-kh", "s-hk", "s-ak", "s-sshd"].forEach(function (id) {
+    var g = $(id); g.setAttribute("class", "slot" + (st.on.indexOf(id) >= 0 ? " on" : "") + ((st.bad || []).indexOf(id) >= 0 ? " bad" : ""));
+  });
+  if (cur === "prep") $("s-priv").setAttribute("class", $("s-priv").getAttribute("class") + (i === 0 ? " dim" : ""));
+  if (cur === "prep" && i === 0) $("s-pub").setAttribute("class", "slot dim");
+  // 文字状态：按已走过的步骤累计
+  var ak = sc.ak || "门上装的锁（公钥）", kh = "记着去过的服务器指纹";
+  for (var j = 0; j <= i; j++) { if (sc.steps[j].ak) ak = sc.steps[j].ak; if (sc.steps[j].kh) kh = sc.steps[j].kh; }
+  if (cur === "prep" && i < 3) ak = "还没有小许的锁";
+  $("t-ak").textContent = ak; $("t-kh").textContent = kh;
+  $("t-sshd").textContent = cur === "prep" ? "暂时还允许密码登录" : "PasswordAuthentication no";
+  var p = $("pkt");
+  if (st.pkt) {
+    $("pk1").textContent = st.pkt[1]; $("pk2").textContent = st.pkt[2];
+    p.style.transition = "none"; p.style.opacity = 1;
+    p.style.transform = "translate(" + (st.pkt[0] > 0 ? 100 : 390) + "px,258px)";
+    p.getBoundingClientRect();
+    p.style.transition = "transform .9s ease";
+    p.style.transform = "translate(" + (st.pkt[0] > 0 ? 390 : 100) + "px,258px)";
+  } else { p.style.opacity = 0; }
+  $("msg").innerHTML = st.msg;
+  var lines = [];
+  for (var j = 0; j <= i; j++) lines = lines.concat(sc.steps[j].out);
+  var t = $("term"); t.innerHTML = lines.join("\n"); t.scrollTop = t.scrollHeight;
+  $("cnt").textContent = "第 " + (i + 1) + " / " + sc.steps.length + " 步";
+  $("prev").disabled = i === 0; $("next").disabled = i === sc.steps.length - 1;
+}
+$("prev").onclick = function () { if (i > 0) { i--; draw(); } };
+$("next").onclick = function () { if (i < S[cur].steps.length - 1) { i++; draw(); } };
+draw();
+})();
+</script>
+</body>
+</html>

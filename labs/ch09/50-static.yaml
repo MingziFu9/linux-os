@@ -1,0 +1,14 @@
+# 第 9 章：netplan 固定 IP 示例。复制到 /etc/netplan/ 前先备份原文件，并把 ← 改这里 的地方换成网络管理员给你的值
+network:
+  version: 2
+  ethernets:
+    ens4:                      # ← 改这里：你的网卡名（ip -br addr 查看）
+      dhcp4: false             # 关闭自动获取
+      addresses:
+        - 10.0.2.15/24         # ← 改这里：固定的 IP 地址和前缀长度
+      routes:
+        - to: default          # 默认路由……
+          via: 10.0.2.2        # ← 改这里：……交给网关
+      nameservers:
+        addresses:
+          - 10.0.2.3           # ← 改这里：DNS 服务器，可以写多个

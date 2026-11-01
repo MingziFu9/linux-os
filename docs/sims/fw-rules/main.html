@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>防火墙规则匹配</title>
+<link rel="stylesheet" href="../common/sim.css">
+<style>
+.rules { font-family:Consolas,monospace; font-size:13px; }
+.rule { display:grid; grid-template-columns:3em 1fr 6em 1fr 1.6em; gap:6px; align-items:center; padding:5px 8px; border:2px solid var(--line); border-radius:6px; margin:4px 0; background:#fff; transition:all .2s; }
+.rule.chk { border-color:var(--accent); background:var(--soft); }
+.rule.hitA { border-color:var(--pos); background:#e8f5e9; }
+.rule.hitD { border-color:var(--neg); background:#ffebee; }
+.rule.def { border-style:dashed; color:var(--muted); grid-template-columns:3em 1fr; }
+.rule .x { border:none; color:var(--neg); padding:0; font-size:14px; }
+.allow { color:var(--pos); font-weight:600; } .deny { color:var(--neg); font-weight:600; }
+.pk { font-family:Consolas,monospace; font-size:13px; padding:6px 10px; background:#fff8e1; border:2px solid var(--warn); border-radius:8px; display:inline-block; }
+.res { font-size:18px; font-weight:bold; margin-top:6px; min-height:1.6em; }
+.term { background:#1e1e1e; color:#e0e0e0; font-family:Consolas,monospace; font-size:12px; padding:8px; border-radius:6px; white-space:pre-wrap; min-height:40px; }
+label { font-size:13px; }
+</style>
+</head>
+<body>
+<h1>防火墙规则匹配：从上往下，第一条对上的说了算</h1>
+<div class="sub">左边是服务器 xinghuo 上 <code>sudo ufw status numbered</code> 的规则（只显示 IPv4）。选一个“来访的数据包”，点“发送”，看它怎样从第 1 条规则往下逐条比较。都没对上时，按最下面的默认策略处理（ufw 默认拒绝所有进来的连接）。</div>
+<div class="grid2">
+  <div class="box"><h2>规则表</h2>
+    <div class="row"><label><input type="checkbox" id="on" checked> 防火墙已启用（ufw enable）</label></div>
+    <div class="rules" id="rules"></div>
+    <div class="row" style="margin-top:8px">
+      <select id="nAct"><option value="allow">allow</option><option value="deny">deny</option></select>
+      <select id="nKind"><option value="port">端口</option><option value="from">来源 IP</option></select>
+      <input type="text" id="nVal" value="8000" style="min-width:90px;max-width:140px">
+      <select id="nPos"><option value="end">加在最后</option><option value="1">insert 1（插到最前）</option></select>
+      <button id="add">添加规则</button>
+    </div>
+    <div class="ex row"><span class="lbl">规则组：</span><button id="r1">只放行 22 和 80</button><button id="r2">deny 加在最后</button><button id="r3">deny 插到最前</button></div>
+  </div>
+  <div class="box"><h2>来访的数据包</h2>
+    <div class="ex row" id="pkts"></div>
+    <div style="margin:8px 0"><span class="pk" id="pk"></span></div>
+    <div class="row"><button class="main" id="send">发送</button><button id="fast">直接看结果</button></div>
+    <div class="res" id="res"></div>
+    <div class="msg" id="msg"></div>
+    <div class="term" id="term"></div>
+  </div>
+</div>
+<script>
+(function () {
+var LP = "<span style='color:#81c784'>xiaoxu@laptop:~$</span> ";
+var PK = [
+  { n: "小许 SSH 登录", src: "203.0.113.100", port: 22, svc: "ssh", cmd: "ssh xinghuo", ok: "Welcome to Ubuntu 24.04.5 LTS (GNU/Linux 6.8.0-147-generic x86_64)", bad: "ssh: connect to host 203.0.113.10 port 22: Connection timed out" },
+  { n: "用户访问网页", src: "203.0.113.100", port: 80, svc: "http", cmd: "curl -I http://203.0.113.10", ok: "HTTP/1.1 200 OK\nServer: nginx/1.24.0 (Ubuntu)", bad: "curl: (28) Failed to connect to 203.0.113.10 port 80 after 135033 ms: Couldn't connect to server" },
+  { n: "直连应用 8000 端口", src: "203.0.113.100", port: 8000, svc: "gunicorn", cmd: "curl http://203.0.113.10:8000/health", ok: "（放行了，但应用只监听 127.0.0.1，外面仍然连不上：）\ncurl: (7) Failed to connect to 203.0.113.10 port 8000 after 0 ms: Couldn't connect to server", bad: "curl: (28) Failed to connect to 203.0.113.10 port 8000 after 135033 ms: Couldn't connect to server" },
+  { n: "扫描数据库 3306", src: "203.0.113.66", port: 3306, svc: "mysql", cmd: "（陌生人在扫描端口）", ok: "端口 3306 能连上（服务器没装 MySQL，所以被系统拒绝）", bad: "端口 3306 无响应，扫描器什么也看不到" },
+  { n: "可疑 IP 试 SSH", src: "203.0.113.66", port: 22, svc: "ssh", cmd: "（203.0.113.66 一直在试密码）", ok: "能连到 22 端口，可以继续猜（好在已经关了密码登录）", bad: "连接超时，连门都摸不到" }
+];
+var SETS = {
+  r1: [{ a: "allow", k: "port", v: "22", lbl: "OpenSSH" }, { a: "allow", k: "port", v: "80", lbl: "80/tcp" }],
+  r2: [{ a: "allow", k: "port", v: "22", lbl: "OpenSSH" }, { a: "allow", k: "port", v: "80", lbl: "80/tcp" }, { a: "deny", k: "from", v: "203.0.113.66" }],
+  r3: [{ a: "deny", k: "from", v: "203.0.113.66" }, { a: "allow", k: "port", v: "22", lbl: "OpenSSH" }, { a: "allow", k: "port", v: "80", lbl: "80/tcp" }]
+};
+var rules = [], pi = 0, busy = false;
+function $(id) { return document.getElementById(id); }
+function to(r) { return r.k === "port" ? (r.lbl || r.v + "/tcp") : "Anywhere"; }
+function from(r) { return r.k === "from" ? r.v : "Anywhere"; }
+function match(r, p) { return r.k === "port" ? +r.v === p.port : r.v === p.src; }
+function drawRules(mark) {
+  var h = "";
+  rules.forEach(function (r, i) {
+    var c = mark && mark[i] ? " " + mark[i] : "";
+    h += "<div class='rule" + c + "'><span>[" + (i + 1) + "]</span><span>" + to(r) + "</span><span class='" + r.a + "'>" + r.a.toUpperCase() + " IN</span><span>" + from(r) + "</span><button class='x' data-i='" + i + "' title='删除（ufw delete " + (i + 1) + "）'>✕</button></div>";
+  });
+  var dc = mark && mark.def ? " " + mark.def : "";
+  h += "<div class='rule def" + dc + "'><span>默认</span><span>其余进来的连接一律 <span class='deny'>DENY</span>（Default: deny (incoming)）</span></div>";
+  $("rules").innerHTML = h;
+  Array.prototype.forEach.call(document.querySelectorAll(".x"), function (b) {
+    b.onclick = function () { if (busy) return; rules.splice(+b.dataset.i, 1); reset(); };
+  });
+}
+function drawPk() {
+  var h = "";
+  PK.forEach(function (p, i) { h += "<button class='" + (i === pi ? "on" : "") + "' data-i='" + i + "'>" + p.n + "</button>"; });
+  $("pkts").innerHTML = h;
+  Array.prototype.forEach.call($("pkts").querySelectorAll("button"), function (b) { b.onclick = function () { if (busy) return; pi = +b.dataset.i; drawPk(); reset(); }; });
+  var p = PK[pi]; $("pk").textContent = "来源 " + p.src + "  →  203.0.113.10 端口 " + p.port + "（" + p.svc + "）";
+}
+function reset() { drawRules(); $("res").innerHTML = ""; $("msg").innerHTML = ""; $("term").innerHTML = ""; }
+function finish(allow, why) {
+  var p = PK[pi];
+  $("res").innerHTML = allow ? "<span class='ok'>✔ 放行（ALLOW）</span>" : "<span class='bad'>✘ 丢弃（DENY）</span>";
+  $("msg").innerHTML = why;
+  $("term").innerHTML = (p.cmd.charAt(0) === "（" ? p.cmd : LP + p.cmd) + "\n" + (allow ? p.ok : p.bad);
+  busy = false;
+}
+function send(fast) {
+  if (busy) return; reset(); var p = PK[pi];
+  if (!$("on").checked) { finish(true, "防火墙没启用（<code>Status: inactive</code>），所有数据包直接放行，规则表不起作用。"); return; }
+  busy = true; var i = 0;
+  function step() {
+    var mark = {};
+    for (var j = 0; j < i; j++) mark[j] = "";
+    if (i < rules.length) {
+      var r = rules[i];
+      if (match(r, p)) {
+        mark[i] = r.a === "allow" ? "hitA" : "hitD"; drawRules(mark);
+        finish(r.a === "allow", "第 " + (i + 1) + " 条规则对上了（" + (r.k === "port" ? "端口 " + r.v : "来源 " + r.v) + "），按它说的 <b>" + r.a + "</b> 处理，<b>后面的规则不再看</b>。");
+        return;
+      }
+      mark[i] = "chk"; drawRules(mark); i++;
+      setTimeout(step, fast ? 0 : 650);
+    } else {
+      mark.def = "hitD"; drawRules(mark);
+      finish(false, "所有规则都没对上，按默认策略<b>拒绝</b>。这就是“只开需要的端口”：没写放行的端口，外面都进不来。");
+    }
+  }
+  step();
+}
+$("send").onclick = function () { send(false); };
+$("fast").onclick = function () { send(true); };
+$("on").onchange = reset;
+["r1", "r2", "r3"].forEach(function (k) { $(k).onclick = function () { if (busy) return; rules = SETS[k].map(function (r) { return Object.assign({}, r); }); reset(); }; });
+$("add").onclick = function () {
+  if (busy) return;
+  var v = $("nVal").value.trim(), k = $("nKind").value;
+  if (k === "port" && !/^\d{1,5}$/.test(v)) { $("msg").innerHTML = "<span class='bad'>端口要写数字，例如 8000。</span>"; return; }
+  if (k === "from" && !/^\d{1,3}(\.\d{1,3}){3}$/.test(v)) { $("msg").innerHTML = "<span class='bad'>IP 地址的格式是 4 段数字，例如 203.0.113.66。</span>"; return; }
+  var r = { a: $("nAct").value, k: k, v: v };
+  if ($("nPos").value === "1") rules.unshift(r); else rules.push(r);
+  reset();
+  var cmd = "sudo ufw " + ($("nPos").value === "1" ? "insert 1 " : "") + r.a + " " + (k === "port" ? v + "/tcp" : "from " + v);
+  $("msg").innerHTML = "相当于运行：<code>" + cmd + "</code>";
+};
+rules = SETS.r1.map(function (r) { return Object.assign({}, r); });
+drawPk(); reset();
+})();
+</script>
+</body>
+</html>
