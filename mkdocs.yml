@@ -49,6 +49,9 @@ nav:
   - "第 10 章 Shell 脚本编程与综合项目": chapters/10-shell-script/index.md
   - 交互动画:
     - sims/index.md
+    - "网页模拟终端": sims/terminal/index.md
+    - "发行版家族树": sims/distro-tree/index.md
+    - "Linux 体系结构洋葱图": sims/linux-layers/index.md
   - 学习图谱: learning-graph/index.md
   - 常见问题: faq/index.md
   - "在线模拟卷": mock-exam.md

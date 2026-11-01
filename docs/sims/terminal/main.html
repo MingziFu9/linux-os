@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>网页模拟终端</title>
+<link rel="stylesheet" href="../common/sim.css">
+<style>
+#term { background:#1e1e1e; color:#e0e0e0; border-radius:8px; padding:10px 12px; height:380px; overflow-y:auto;
+  font-family:"JetBrains Mono",Consolas,"Courier New",monospace; font-size:13.5px; line-height:1.45; cursor:text; }
+#term .line { white-space:pre-wrap; word-break:break-all; }
+#term .p-user { color:#8ae234; font-weight:bold; } #term .p-path { color:#729fcf; font-weight:bold; }
+#term .err { color:#ff8a80; } #term .dir { color:#729fcf; font-weight:bold; } #term .exe { color:#8ae234; font-weight:bold; }
+#term .lnk { color:#34e2e2; font-weight:bold; } #term .hint { color:#ffd54f; }
+#inrow { display:flex; } #cmd { flex:1; background:transparent; border:none; outline:none; color:#e0e0e0; font:inherit; padding:0; min-width:0; }
+.tips { font-size:12.5px; color:var(--muted); }
+.tips code { background:#f1f3f4; padding:0 4px; border-radius:3px; }
+#task { background:var(--soft); border-radius:6px; padding:6px 10px; font-size:13px; margin:6px 0; display:none; }
+</style>
+</head>
+<body>
+<h1>网页模拟终端</h1>
+<div class="sub">这是一个在浏览器里运行的“练习用”终端，模拟 Ubuntu 24.04 的 bash，支持约 40 条常用命令。文件都是假的，随便删也不会弄坏电脑；点“重置”恢复原样。真正的系统请在 WSL 或虚拟机里练（见第 1 章）。</div>
+<div class="row ex"><span class="lbl">练习场景：</span>
+  <button data-scene="default">自由练习</button>
+  <button data-scene="treasure">目录寻宝（实验 2-1）</button>
+  <button data-scene="project">整理项目（实验 3-1）</button>
+  <button data-scene="logs">日志侦探（实验 4-2）</button>
+  <button data-scene="perm">权限练习（第 5 章）</button>
+  <button data-scene="openeuler">openEuler（实验 1-3）</button>
+  <button id="reset">重置</button>
+</div>
+<div id="task"></div>
+<div id="term"><div id="out"></div><div id="inrow"><span id="prompt"></span><input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="输入命令"></div></div>
+<div class="tips" style="margin-top:6px">输入 <code>help</code> 查看支持的命令；<code>Tab</code> 补全，<code>↑</code><code>↓</code> 翻历史命令，<code>Ctrl+L</code> 清屏，<code>Ctrl+C</code> 放弃当前输入。支持管道 <code>|</code>、重定向 <code>&gt;</code> <code>&gt;&gt;</code>、通配符 <code>*</code> <code>?</code> 和 <code>~</code>。</div>
+<script>
+(function () {
+"use strict";
+// ---------- 虚拟文件系统 ----------
+var NOW = new Date(2026, 10, 1, 9, 30), T0 = Date.now();
+function clock() { return new Date(NOW.getTime() + (Date.now() - T0)); }
+var USER = "xiaoxu", HOST = "xinghuo", OS = "ubuntu";
+function node(type, opts) { var n = { type: type, mode: type === "d" ? 0o775 : 0o664, owner: USER, group: USER, mtime: NOW };
+  for (var k in opts) n[k] = opts[k]; if (type === "d" && !n.children) n.children = {}; if (type === "f" && n.content === undefined) n.content = ""; return n; }
+function D(children, opts) { var n = node("d", opts || {}); n.children = children || {}; return n; }
+function F(content, opts) { return node("f", Object.assign({ content: content }, opts || {})); }
+function L(target, opts) { return node("l", Object.assign({ target: target, mode: 0o777 }, opts || {})); }
+var R = { owner: "root", group: "root" };
+function rootF(c, m) { return F(c, Object.assign({ mode: m || 0o644, mtime: new Date(2026, 3, 15, 8, 0) }, R)); }
+function rootD(ch, m) { return D(ch, Object.assign({ mode: m || 0o755, mtime: new Date(2026, 3, 15, 8, 0) }, R)); }
+
+var OSREL = {
+  ubuntu: 'PRETTY_NAME="Ubuntu 24.04.5 LTS"\nNAME="Ubuntu"\nVERSION_ID="24.04"\nVERSION="24.04.5 LTS (Noble Numbat)"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL="https://www.ubuntu.com/"\nSUPPORT_URL="https://help.ubuntu.com/"\nBUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"\nPRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"\nUBUNTU_CODENAME=noble\nLOGO=ubuntu-logo\n',
+  openeuler: 'NAME="openEuler"\nVERSION="24.03 (LTS)"\nID="openEuler"\nVERSION_ID="24.03"\nPRETTY_NAME="openEuler 24.03 (LTS)"\nANSI_COLOR="0;31"\n\n'
+};
+var KERNEL = { ubuntu: "6.8.0-87-generic", openeuler: "6.6.0-72.0.0.76.oe2403.x86_64" };
+
+function accessLog() {
+  // 日志侦探场景：确定性生成 200 行访问日志
+  var ips = ["192.168.10.21", "192.168.10.35", "10.0.0.8", "192.168.10.21", "172.16.5.9", "192.168.10.47", "10.0.0.8", "192.168.10.21", "203.0.113.66", "192.168.10.35"];
+  var paths = ["/", "/predict", "/static/app.js", "/predict", "/login", "/predict", "/favicon.ico", "/admin", "/predict", "/about"];
+  var seed = 7, out = [];
+  function rnd(n) { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; }
+  for (var i = 0; i < 200; i++) {
+    var ip = ips[rnd(ips.length)], p = paths[rnd(paths.length)], h = 9 + Math.floor(i / 40), m = (i * 7) % 60, s = (i * 13) % 60;
+    var code = 200;
+    if (p === "/admin") code = 403; else if (p === "/favicon.ico" || (p === "/about" && i % 3 === 0)) code = 404;
+    else if (p === "/predict" && h === 11 && i % 4 === 0) code = 500;
+    if (ip === "203.0.113.66") { p = "/login"; code = 401; }
+    out.push(ip + " - - [01/Nov/2026:" + pad(h) + ":" + pad(m) + ":" + pad(s) + " +0800] \"" + (p === "/predict" || p === "/login" ? "POST " : "GET ") + p + " HTTP/1.1\" " + code + " " + (300 + rnd(5000)));
+  }
+  return out.join("\n") + "\n";
+}
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+function baseFS(scene) {
+  var os = scene === "openeuler" ? "openeuler" : "ubuntu";
+  var home = D({
+    ".bashrc": F("# ~/.bashrc: executed by bash(1) for non-login shells.\n# 在这里写 alias 等个人设置\nalias ll='ls -alF'\nalias la='ls -A'\n", { mode: 0o644, mtime: new Date(2024, 2, 31, 9, 0) }),
+    ".profile": F("# ~/.profile: executed by the command interpreter for login shells.\n", { mode: 0o644, mtime: new Date(2024, 2, 31, 9, 0) }),
+  }, { mode: 0o750 });
+  var fs = rootD({
+    bin: L("usr/bin", R), sbin: L("usr/sbin", R), lib: L("usr/lib", R),
+    boot: rootD({ "vmlinuz": rootF("(内核文件，二进制)", 0o600) }),
+    dev: rootD({ "null": F("", Object.assign({ mode: 0o666 }, R)), "sda": rootF("(磁盘设备)", 0o660) }),
+    etc: rootD({
+      hostname: rootF((scene === "openeuler" ? "xinghuo-oe" : HOST) + "\n"),
+      "os-release": rootF(OSREL[os]),
+      passwd: rootF("root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\nnobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin\nxiaoxu:x:1000:1000:,,,:/home/xiaoxu:/bin/bash\n"),
+      group: rootF("root:x:0:\nsudo:x:27:xiaoxu\nwww-data:x:33:\nxiaoxu:x:1000:\n"),
+      shadow: rootF("root:*:20000:0:99999:7:::\nxiaoxu:$y$j9T$...:20393:0:99999:7:::\n", 0o640),
+      hosts: rootF("127.0.0.1 localhost\n127.0.1.1 " + HOST + "\n"),
+      nginx: rootD({ "nginx.conf": rootF("user www-data;\nworker_processes auto;\n") }),
+    }),
+    home: rootD({ xiaoxu: home }),
+    root: rootD({}, 0o700),
+    opt: rootD({}), srv: rootD({}), mnt: rootD({}), media: rootD({}),
+    proc: rootD({ cpuinfo: rootF("processor\t: 0\nmodel name\t: Intel(R) Xeon(R) CPU\n", 0o444), meminfo: rootF("MemTotal:        8045324 kB\nMemFree:         5123456 kB\n", 0o444) }, 0o555),
+    tmp: rootD({}, 0o1777),
+    usr: rootD({ bin: rootD({ ls: rootF("(程序)", 0o755), bash: rootF("(程序)", 0o755), python3: rootF("(程序)", 0o755), vim: rootF("(程序)", 0o755), grep: rootF("(程序)", 0o755) }),
+                 sbin: rootD({ useradd: rootF("(程序)", 0o755) }), lib: rootD({}), share: rootD({ doc: rootD({}) }) }),
+    var: rootD({ log: rootD({ syslog: F("Nov  1 09:00:01 " + HOST + " CRON[812]: (root) CMD (run-parts /etc/cron.hourly)\nNov  1 09:05:12 " + HOST + " systemd[1]: Started nginx.service.\n", { owner: "syslog", group: "adm", mode: 0o640 }) }), www: rootD({}) }),
+  });
+  if (os === "openeuler") { fs.children.etc.children["openEuler-release"] = rootF("openEuler release 24.03 (LTS)\n"); }
+  var h = fs.children.home.children.xiaoxu.children;
+  if (scene === "treasure") {
+    h["寻宝说明.txt"] = F("欢迎来到目录寻宝！\n第一条线索：宝藏在 /srv 下面某个地方。\n先 cd /srv，再用 ls 看看有什么。\n");
+    fs.children.srv.children = { "linshi": D({ "a.txt": F("这里没有宝藏，回到上一级看看别的目录。\n") }), "xinghuo": D({
+      "线索2.txt": F("不错！宝藏在 projects 里。注意：有的目录名以点开头，要用 ls -a 才看得见。\n"),
+      "projects": D({ "readme.txt": F("这里只有说明文件。试试 ls -a。\n"), ".hidden": D({ "2026": D({ "11": D({ "线索3.txt": F("就在这一层！用 ls -l 看看哪个文件最大。\n"), "baozang.txt": F("恭喜你找到宝藏！\n用 pwd 记下它的绝对路径，填进实验记录表。\n宝藏口令：XINGHUO-2026\n" + "★".repeat(60) + "\n"), "kong.txt": F("") }) }) }) }) }) };
+  }
+  if (scene === "project") {
+    var names = ["train.py", "predict.py", "utils.py", "app.py", "reviews_2025.csv", "reviews_2026.csv", "stopwords.txt", "model_v1.pkl", "model_v2.pkl", "train_1029.log", "train_1030.log", "app.log", "笔记.txt", "截图1.png", "截图2.png"];
+    names.forEach(function (n, i) { h[n] = F(n.endsWith(".py") ? "# " + n + "\nprint('hello')\n" : n.endsWith(".csv") ? "text,label\n很好用,1\n太慢了,0\n" : n.endsWith(".log") ? "epoch 1 loss 0.69\nepoch 2 loss 0.52\n" : "(内容)\n", { mtime: new Date(2026, 9, 20 + (i % 10), 10 + i % 8, i * 3) }); });
+    h["整理要求.txt"] = F("在家目录下建 xinghuo 目录，里面建 code data models logs docs 五个子目录：\n  .py 文件 → code    .csv 和 stopwords.txt → data\n  .pkl → models      .log → logs        其余 → docs\n提示：mkdir -p xinghuo/{code,data,models,logs,docs} 一次建好；mv *.py xinghuo/code/\n");
+  }
+  if (scene === "logs") {
+    h["access.log"] = F(accessLog());
+    h["任务.txt"] = F("1. access.log 一共多少行？           wc -l access.log\n2. 有多少条 404？                    grep ' 404 ' access.log | wc -l\n3. 访问最多的 5 个 IP？               cut -d ' ' -f 1 access.log | sort | uniq -c | sort -rn | head -5\n4. 500 错误集中在几点？               grep ' 500 ' access.log\n");
+  }
+  if (scene === "perm") {
+    h["report.txt"] = F("季度报告\n", { mode: 0o600 });
+    h["deploy.sh"] = F("#!/bin/bash\necho 部署完成\n", { mode: 0o644 });
+    h["shared"] = D({ "data.csv": F("a,b\n1,2\n", { mode: 0o664 }) }, { mode: 0o770 });
+    h["任务.txt"] = F("1. 用 ls -l 看三个文件的权限，各写成数字。\n2. 让 deploy.sh 可执行：chmod u+x deploy.sh  或 chmod 755 deploy.sh\n3. 运行 ./deploy.sh 看看。\n4. 把 report.txt 改成 640，再用 ls -l 核对。\n");
+  }
+  return fs;
+}
+
+var fs, cwd, hist = [], hi = 0, scene = "default", lastStatus = 0;
+var HOME = "/home/" + USER;
+
+function split(p) { return p.split("/").filter(function (x) { return x && x !== "."; }); }
+function norm(path) {
+  if (path === "~" || path.indexOf("~/") === 0) path = HOME + path.slice(1);
+  var parts = path[0] === "/" ? [] : split(cwd), seg = split(path);
+  seg.forEach(function (s) { if (s === "..") parts.pop(); else parts.push(s); });
+  return "/" + parts.join("/");
+}
+function lookup(path, noFollow) {
+  var parts = split(norm(path)), n = fs, trail = [];
+  for (var i = 0; i < parts.length; i++) {
+    if (n.type !== "d") return null;
+    var c = n.children[parts[i]]; if (!c) return null;
+    if (c.type === "l" && (i < parts.length - 1 || !noFollow)) { c = lookup((c.target[0] === "/" ? "" : "/" + trail.join("/") + "/") + c.target); if (!c) return null; }
+    trail.push(parts[i]); n = c;
+  }
+  return n;
+}
+function parentOf(path) { var p = norm(path), i = p.lastIndexOf("/"); return { dir: lookup(p.slice(0, i) || "/"), name: p.slice(i + 1), path: p }; }
+function sizeOf(n) { if (n.type === "d") return 4096; if (n.type === "l") return n.target.length; return new TextEncoder().encode(n.content).length; }
+function canRead(n) { return USER === "root" || modeBits(n)[0] & 4; }
+function canWrite(n) { return USER === "root" || modeBits(n)[0] & 2; }
+function canExec(n) { return USER === "root" || modeBits(n)[0] & 1; }
+function modeBits(n) { var m = n.mode, cls = n.owner === USER ? 6 : (n.group === USER || (n.group === "sudo")) ? 3 : 0; return [(m >> cls) & 7]; }
+function permStr(n) {
+  var t = n.type === "d" ? "d" : n.type === "l" ? "l" : "-", s = "", m = n.mode, c = "rwxrwxrwx";
+  for (var i = 8; i >= 0; i--) s += (m >> i) & 1 ? c[8 - i] : "-";
+  if (m & 0o1000) s = s.slice(0, 8) + (m & 1 ? "t" : "T");
+  return t + s;
+}
+var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function ftime(d) { var day = d.getDate(), s = MON[d.getMonth()] + " " + (day < 10 ? " " : "") + day + " ";
+  return s + (d.getFullYear() === NOW.getFullYear() || (NOW - d) < 180 * 864e5 ? pad(d.getHours()) + ":" + pad(d.getMinutes()) : " " + d.getFullYear()); }
+function human(b) { if (b < 1024) return String(b); var u = ["K", "M", "G"], x = b, i = -1; do { x /= 1024; i++; } while (x >= 1024 && i < 2);
+  return (x < 10 ? (Math.ceil(x * 10) / 10).toFixed(1) : String(Math.ceil(x))) + u[i]; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function colorName(name, n) {
+  if (!n) return esc(name);
+  if (n.type === "d") return '<span class="dir">' + esc(name) + "</span>";
+  if (n.type === "l") return '<span class="lnk">' + esc(name) + "</span>";
+  if (n.mode & 0o111) return '<span class="exe">' + esc(name) + "</span>";
+  return esc(name);
+}
+function sortNames(a) { return a.sort(function (x, y) { var X = x.replace(/^\./, "").toLowerCase(), Y = y.replace(/^\./, "").toLowerCase(); return X < Y ? -1 : X > Y ? 1 : 0; }); }
+
+// ---------- 输出 ----------
+var out = document.getElementById("out"), term = document.getElementById("term"), input = document.getElementById("cmd"), promptEl = document.getElementById("prompt");
+function shortPath() { return cwd === HOME ? "~" : cwd.indexOf(HOME + "/") === 0 ? "~" + cwd.slice(HOME.length) : cwd; }
+function promptHTML() {
+  if (OS === "openeuler") return "[" + USER + "@xinghuo-oe " + (cwd === HOME ? "~" : cwd.split("/").pop() || "/") + "]$ ";
+  return '<span class="p-user">' + USER + "@" + HOST + '</span>:<span class="p-path">' + esc(shortPath()) + "</span>$ ";
+}
+function print(html, cls) { var d = document.createElement("div"); d.className = "line" + (cls ? " " + cls : ""); d.innerHTML = html === "" ? "&#8203;" : html; out.appendChild(d); term.scrollTop = term.scrollHeight; }
+function setPrompt() { promptEl.innerHTML = promptHTML(); }
+
+// ---------- 命令实现：每个命令收到 (args, stdin)，返回 {out:[html行或文本], err:[文本], code} ----------
+function R0(o) { return { out: o || [], err: [], code: 0 }; }
+function E(msg, code) { return { out: [], err: [msg], code: code || 1 }; }
+function opts(args, known) { var o = {}, rest = [], i;
+  for (i = 0; i < args.length; i++) { var a = args[i];
+    if (a === "--") { rest = rest.concat(args.slice(i + 1)); break; }
+    if (a[0] === "-" && a.length > 1 && !/^-\d+$/.test(a) && a.indexOf("--") !== 0) { for (var j = 1; j < a.length; j++) o[a[j]] = true; }
+    else if (a.indexOf("--") === 0) o[a] = true; else rest.push(a); }
+  return { o: o, rest: rest }; }
+function readFile(name, cmd, style) {
+  var n = lookup(name);
+  if (!n) return { err: style === "head" ? cmd + ": cannot open '" + name + "' for reading: No such file or directory" : cmd + ": " + name + ": No such file or directory" };
+  if (n.type === "d") return { err: style === "head" ? cmd + ": error reading '" + name + "': Is a directory" : cmd + ": " + name + ": Is a directory" };
+  if (!canRead(n)) return { err: style === "head" ? cmd + ": cannot open '" + name + "' for reading: Permission denied" : cmd + ": " + name + ": Permission denied" };
+  return { text: n.content };
+}
+function lines(t) { if (!t) return []; var a = t.split("\n"); if (a[a.length - 1] === "") a.pop(); return a; }
+
+var C = {};
+C.help = function () { return R0(["本终端支持的命令（详细用法见教材第 2～5 章）：",
+  "  看位置走动：pwd  cd  ls [-l -a -h -d -R]  tree",
+  "  文件目录：  mkdir [-p]  rmdir  touch  cp [-r]  mv  rm [-r -f]  ln -s  find  file",
+  "  看文件：    cat  head [-n N]  tail [-n N]  less  wc [-l -w -c]  echo",
+  "  文本处理：  grep [-i -n -v -c -r]  sort [-r -n -u]  uniq [-c]  cut -d -f  tr",
+  "  用户权限：  whoami  id  chmod  sudo（仅演示）  su",
+  "  系统信息：  uname [-a -r -s -m]  hostname  date  cat /etc/os-release  which  history  clear  man  alias",
+  "  在“权限练习”场景中，可以用 ./deploy.sh 运行脚本。"]); };
+C.pwd = function () { return R0([cwd]); };
+C.cd = function (args) {
+  var t = args[0] === undefined || args[0] === "~" ? HOME : args[0] === "-" ? (C.cd.prev || cwd) : args[0];
+  if (args.length > 1) return E("bash: cd: too many arguments");
+  var n = lookup(t);
+  if (!n) return E("bash: cd: " + args[0] + ": No such file or directory");
+  if (n.type !== "d") return E("bash: cd: " + args[0] + ": Not a directory");
+  if (!canExec(n)) return E("bash: cd: " + args[0] + ": Permission denied");
+  C.cd.prev = cwd; cwd = norm(t); if (args[0] === "-") return R0([cwd]); return R0();
+};
+C.ls = function (args) {
+  var p = opts(args), o = p.o, targets = p.rest.length ? p.rest : ["."], res = [], err = [], code = 0, files = [], dirs = [];
+  targets.forEach(function (t) { var n = lookup(t, true);
+    if (!n) { err.push("ls: cannot access '" + t + "': No such file or directory"); code = 2; return; }
+    var nn = n.type === "l" ? lookup(t) : n;
+    if (nn && nn.type === "d" && !o.d && !(n.type === "l" && o.l)) dirs.push([t, nn]); else files.push([t, n]); });
+  function fields(name, n) { var sz = sizeOf(n);
+    return [permStr(n), String(n.type === "d" ? Object.keys(n.children).filter(function (k) { return n.children[k].type === "d"; }).length + 2 : 1), n.owner, n.group,
+      o.h ? human(sz) : String(sz), ftime(n.mtime), colorName(name, n) + (n.type === "l" ? " -> " + esc(n.target) : "")]; }
+  function list(items) {
+    if (!o.l) return items.length ? [items.map(function (x) { return colorName(x[0], x[1]); }).join("  ")] : [];
+    var rows = items.map(function (x) { return fields(x[0], x[1]); }), w = [0, 0, 0, 0, 0];
+    rows.forEach(function (r) { for (var i = 1; i < 5; i++) w[i] = Math.max(w[i], r[i].length); });
+    return rows.map(function (r) { return r[0] + " " + r[1].padStart(w[1]) + " " + r[2].padEnd(w[2]) + " " + r[3].padEnd(w[3]) + " " + r[4].padStart(w[4]) + " " + r[5] + " " + r[6]; });
+  }
+  if (files.length) res = res.concat(list(files));
+  dirs.forEach(function (d, i) {
+    var n = d[1];
+    if (!canRead(n)) { err.push("ls: cannot open directory '" + d[0] + "': Permission denied"); code = 2; return; }
+    if (files.length || dirs.length > 1) { if (res.length || i) res.push(""); res.push(esc(d[0]) + ":"); }
+    var names = Object.keys(n.children); if (!o.a) names = names.filter(function (k) { return k[0] !== "."; });
+    names = sortNames(names); var items = names.map(function (k) { return [k, n.children[k]]; });
+    if (o.a) items = [[".", n], ["..", lookup(norm(d[0]) + "/..")]].concat(items);
+    if (o.l) { var tot = items.reduce(function (s, x) { return s + (x[1].type === "d" ? 4 : Math.max(sizeOf(x[1]) ? 4 * Math.ceil(sizeOf(x[1]) / 4096) : 0, 0)); }, 0);
+      res.push("total " + tot); }
+    res = res.concat(list(items));
+    if (o.R) Object.keys(n.children).forEach(function (k) { if (n.children[k].type === "d" && k[0] !== ".") { var r = C.ls(["-" + (o.l ? "l" : "") + "R", (d[0] === "." ? "." : d[0]) + "/" + k]); res.push(""); res = res.concat(r.out.length && r.out[0].indexOf(":") < 0 ? [d[0] + "/" + k + ":"].concat(r.out) : r.out); } });
+  });
+  return { out: res, err: err, code: code, html: true };
+};
+C.ll = function (args) { return C.ls(["-alF"].concat(args)); };
+C.tree = function (args) {
+  var t = args.filter(function (a) { return a[0] !== "-"; })[0] || ".", all = args.indexOf("-a") >= 0, n = lookup(t);
+  if (!n) return R0([esc(t) + " [error opening dir]", "", "0 directories, 0 files"]);
+  var res = [colorName(t, n)], nd = 0, nf = 0;
+  (function walk(d, pre) { var ks = sortNames(Object.keys(d.children).filter(function (k) { return all || k[0] !== "."; }));
+    ks.forEach(function (k, i) { var c = d.children[k], last = i === ks.length - 1; res.push(pre + (last ? "└── " : "├── ") + colorName(k, c));
+      if (c.type === "d") { nd++; walk(c, pre + (last ? "    " : "│   ")); } else nf++; }); })(n, "");
+  res.push(""); res.push((nd + 1) + " director" + (nd + 1 === 1 ? "y" : "ies") + ", " + nf + " file" + (nf === 1 ? "" : "s"));
+  return { out: res, err: [], code: 0, html: true };
+};
+C.mkdir = function (args) { var p = opts(args), err = [];
+  if (!p.rest.length) return E("mkdir: missing operand\nTry 'mkdir --help' for more information.");
+  p.rest.forEach(function (t) {
+    if (p.o.p) { var parts = split(norm(t)), cur = fs; for (var i = 0; i < parts.length; i++) { var c = cur.children[parts[i]];
+        if (!c) { if (!canWrite(cur)) { err.push("mkdir: cannot create directory ‘" + t + "’: Permission denied"); return; } c = cur.children[parts[i]] = D(); }
+        else if (c.type !== "d") { err.push("mkdir: cannot create directory ‘" + t + "’: Not a directory"); return; } cur = c; } return; }
+    var pp = parentOf(t);
+    if (!pp.dir) err.push("mkdir: cannot create directory ‘" + t + "’: No such file or directory");
+    else if (pp.dir.children[pp.name]) err.push("mkdir: cannot create directory ‘" + t + "’: File exists");
+    else if (!canWrite(pp.dir)) err.push("mkdir: cannot create directory ‘" + t + "’: Permission denied");
+    else pp.dir.children[pp.name] = D(); });
+  return { out: [], err: err, code: err.length ? 1 : 0 };
+};
+C.rmdir = function (args) { var err = [];
+  if (!args.length) return E("rmdir: missing operand\nTry 'rmdir --help' for more information.");
+  args.forEach(function (t) { var pp = parentOf(t), n = pp.dir && pp.dir.children[pp.name];
+    if (!n) err.push("rmdir: failed to remove '" + t + "': No such file or directory");
+    else if (n.type !== "d") err.push("rmdir: failed to remove '" + t + "': Not a directory");
+    else if (Object.keys(n.children).length) err.push("rmdir: failed to remove '" + t + "': Directory not empty");
+    else if (!canWrite(pp.dir)) err.push("rmdir: failed to remove '" + t + "': Permission denied");
+    else delete pp.dir.children[pp.name]; });
+  return { out: [], err: err, code: err.length ? 1 : 0 };
+};
+C.touch = function (args) { var err = [];
+  if (!args.length) return E("touch: missing file operand\nTry 'touch --help' for more information.");
+  args.forEach(function (t) { var n = lookup(t); if (n) { n.mtime = clock(); return; } var pp = parentOf(t);
+    if (!pp.dir) err.push("touch: cannot touch '" + t + "': No such file or directory");
+    else if (!canWrite(pp.dir)) err.push("touch: cannot touch '" + t + "': Permission denied");
+    else pp.dir.children[pp.name] = F("", { mtime: clock() }); });
+  return { out: [], err: err, code: err.length ? 1 : 0 };
+};
+C.rm = function (args) { var p = opts(args), err = [];
+  if (!p.rest.length) return E("rm: missing operand\nTry 'rm --help' for more information.");
+  p.rest.forEach(function (t) { var pp = parentOf(t), n = pp.dir && pp.dir.children[pp.name];
+    if (pp.path === "/" ) { err.push("rm: it is dangerous to operate recursively on '/'\nrm: use --no-preserve-root to override this failsafe"); return; }
+    if (!n) { if (!p.o.f) err.push("rm: cannot remove '" + t + "': No such file or directory"); return; }
+    if (n.type === "d" && !(p.o.r || p.o.R)) { err.push("rm: cannot remove '" + t + "': Is a directory"); return; }
+    if (!canWrite(pp.dir)) { err.push("rm: cannot remove '" + t + "': Permission denied"); return; }
+    delete pp.dir.children[pp.name]; });
+  return { out: [], err: err, code: err.length ? 1 : 0 };
+};
+function clone(n) { var c = Object.assign({}, n); c.mtime = clock(); if (n.type === "d") { c.children = {}; for (var k in n.children) c.children[k] = clone(n.children[k]); } return c; }
+function cpmv(args, isMv) {
+  var cmd = isMv ? "mv" : "cp", p = opts(args), err = [];
+  if (p.rest.length < 2) return E(p.rest.length ? cmd + ": missing destination file operand after '" + p.rest[0] + "'\nTry '" + cmd + " --help' for more information." : cmd + ": missing file operand\nTry '" + cmd + " --help' for more information.");
+  var dst = p.rest[p.rest.length - 1], srcs = p.rest.slice(0, -1), dn = lookup(dst);
+  if (srcs.length > 1 && (!dn || dn.type !== "d")) return E(cmd + ": target '" + dst + "': " + (dn ? "Not a directory" : "No such file or directory"));
+  srcs.forEach(function (s) {
+    var sp = parentOf(s), sn = sp.dir && sp.dir.children[sp.name];
+    if (!sn) { err.push(cmd + ": cannot stat '" + s + "': No such file or directory"); return; }
+    if (sn.type === "d" && !isMv && !(p.o.r || p.o.R || p.o.a)) { err.push("cp: -r not specified; omitting directory '" + s + "'"); return; }
+    var tp = dn && dn.type === "d" ? { dir: dn, name: sp.name } : parentOf(dst);
+    if (!tp.dir) { err.push(cmd + ": cannot " + (isMv ? "move" : "create regular file") + " '" + (isMv ? s + "' to '" : "") + dst + "': No such file or directory"); return; }
+    if (!canWrite(tp.dir)) { err.push(cmd + ": cannot " + (isMv ? "move '" + s + "' to" : "create regular file") + " '" + dst + "': Permission denied"); return; }
+    if (isMv && norm(dst).indexOf(sp.path + "/") === 0) { err.push("mv: cannot move '" + s + "' to a subdirectory of itself, '" + dst + "/" + sp.name + "'"); return; }
+    tp.dir.children[tp.name] = isMv ? sn : clone(sn);
+    if (isMv && !(tp.dir === sp.dir && tp.name === sp.name)) delete sp.dir.children[sp.name];
+  });
+  return { out: [], err: err, code: err.length ? 1 : 0 };
+}
+C.cp = function (a) { return cpmv(a, false); };
+C.mv = function (a) { return cpmv(a, true); };
+C.ln = function (args) { var p = opts(args);
+  if (!p.o.s) return E("（本模拟终端只支持软链接：ln -s 目标 链接名）");
+  if (p.rest.length < 2) return E("ln: missing destination file operand after '" + (p.rest[0] || "") + "'");
+  var pp = parentOf(p.rest[1]); if (!pp.dir) return E("ln: failed to create symbolic link '" + p.rest[1] + "': No such file or directory");
+  var ex = pp.dir.children[pp.name];
+  if (ex && ex.type === "d") { pp = { dir: ex, name: p.rest[0].split("/").pop() }; ex = pp.dir.children[pp.name]; }
+  if (ex && !p.o.f) return E("ln: failed to create symbolic link '" + p.rest[1] + "': File exists");
+  pp.dir.children[pp.name] = L(p.rest[0], { owner: USER, group: USER, mtime: clock() }); return R0();
+};
+C.cat = function (args, stdin) { var p = opts(args), o = [], err = [];
+  if (!p.rest.length) return R0(lines(stdin));
+  p.rest.forEach(function (t) { var r = readFile(t, "cat"); if (r.err) err.push(r.err); else o = o.concat(lines(r.text)); });
+  if (p.o.n) o = o.map(function (l, i) { return String(i + 1).padStart(6) + "\t" + l; });
+  return { out: o, err: err, code: err.length ? 1 : 0 };
+};
+C.less = C.more = function (args, stdin) { var r = C.cat(args, stdin); if (!r.err.length) r.out.push('<span class="hint">（真实终端里 less 会分页显示，按 q 退出；这里直接全部显示）</span>'); r.html = true; r.out = r.out.map(function (l, i, a) { return i === a.length - 1 ? l : esc(l); }); return r; };
+function headTail(args, stdin, isHead) {
+  var cmd = isHead ? "head" : "tail", n = 10, files = [], i;
+  for (i = 0; i < args.length; i++) { var a = args[i];
+    if (a === "-n") n = parseInt(args[++i], 10); else if (/^-n\d+$/.test(a)) n = parseInt(a.slice(2), 10); else if (/^-\d+$/.test(a)) n = parseInt(a.slice(1), 10);
+    else if (a === "-f") return E("（真实终端里 tail -f 会一直等新内容，按 Ctrl+C 退出；模拟终端不支持）"); else files.push(a); }
+  function take(arr) { return isHead ? arr.slice(0, n) : arr.slice(Math.max(arr.length - n, 0)); }
+  if (!files.length) return R0(take(lines(stdin)));
+  var o = [], err = [];
+  files.forEach(function (f, k) { var r = readFile(f, cmd, "head"); if (r.err) { err.push(r.err); return; }
+    if (files.length > 1) { if (k) o.push(""); o.push("==> " + f + " <=="); } o = o.concat(take(lines(r.text))); });
+  return { out: o, err: err, code: err.length ? 1 : 0 };
+}
+C.head = function (a, s) { return headTail(a, s, true); };
+C.tail = function (a, s) { return headTail(a, s, false); };
+C.echo = function (args) { var nl = true; if (args[0] === "-n") { args = args.slice(1); nl = false; } return R0([args.join(" ")]); };
+C.wc = function (args, stdin) { var p = opts(args), sel = p.o.l || p.o.w || p.o.c ? p.o : { l: 1, w: 1, c: 1 };
+  function count(t) { return [lines(t).length, (t.match(/\S+/g) || []).length, new TextEncoder().encode(t).length]; }
+  function fmt(c, name, w) { var a = []; if (sel.l) a.push(c[0]); if (sel.w) a.push(c[1]); if (sel.c) a.push(c[2]);
+    var s = a.length === 1 && name === undefined ? String(a[0]) : a.map(function (x) { return String(x).padStart(w); }).join(" "); return name === undefined ? s : s + " " + name; }
+  if (!p.rest.length) { var c0 = count(stdin); return R0([fmt(c0, undefined, sel.l && sel.w ? 7 : 1)]); }
+  var o = [], err = [], tot = [0, 0, 0], all = [];
+  p.rest.forEach(function (f) { var r = readFile(f, "wc"); if (r.err) { err.push(r.err); return; } var c = count(r.text); all.push([c, f]); tot = tot.map(function (x, i) { return x + c[i]; }); });
+  var w = String(Math.max.apply(null, tot)).length; if (all.length === 1 && Object.keys(sel).length === 1) w = 0;
+  all.forEach(function (x) { o.push(fmt(x[0], x[1], w)); }); if (all.length > 1) o.push(fmt(tot, "total", w));
+  return { out: o, err: err, code: err.length ? 1 : 0 };
+};
+C.grep = function (args, stdin) {
+  var p = opts(args), o = p.o, pat = p.rest[0], files = p.rest.slice(1), out2 = [], err = [], any = false;
+  if (pat === undefined) return E("Usage: grep [OPTION]... PATTERNS [FILE]...\nTry 'grep --help' for more information.", 2);
+  var re; try { re = new RegExp(pat.replace(/\\</g, "\\b").replace(/\\>/g, "\\b"), o.i ? "i" : ""); } catch (e) { return E("grep: Invalid regular expression", 2); }
+  function scan(text, name) { var c = 0; lines(text).forEach(function (l, i) { var m = re.test(l); if (o.v) m = !m; if (m) { c++; any = true;
+        if (!o.c) out2.push((name ? name + ":" : "") + (o.n ? (i + 1) + ":" : "") + l); } });
+    if (o.c) out2.push((name ? name + ":" : "") + c); }
+  if (o.r) { if (!files.length) files = ["."]; var list = []; files.forEach(function (f) { (function walk(path) { var n = lookup(path); if (!n) return; if (n.type === "d") Object.keys(n.children).sort().forEach(function (k) { walk((path === "." ? "" : path + "/") + k); }); else list.push(path); })(f); }); files = list; }
+  if (!files.length) scan(stdin, null);
+  else files.forEach(function (f) { var r = readFile(f, "grep"); if (r.err) err.push(r.err); else scan(r.text, files.length > 1 ? f : null); });
+  return { out: out2, err: err, code: err.length ? 2 : any ? 0 : 1 };
+};
+C.sort = function (args, stdin) { var p = opts(args), text = stdin, err = [];
+  if (p.rest.length) { text = ""; p.rest.forEach(function (f) { var r = readFile(f, "sort"); if (r.err) err.push(r.err.replace("sort: ", "sort: cannot read: ")); else text += r.text; }); }
+  var a = lines(text);
+  if (p.o.n) a.sort(function (x, y) { return (parseFloat(x) || 0) - (parseFloat(y) || 0) || (x < y ? -1 : x > y ? 1 : 0); });
+  else a.sort(function (x, y) { return x.localeCompare(y, "en"); });
+  if (p.o.r) a.reverse(); if (p.o.u) a = a.filter(function (x, i) { return i === 0 || x !== a[i - 1]; });
+  return { out: a, err: err, code: err.length ? 2 : 0 };
+};
+C.uniq = function (args, stdin) { var p = opts(args), text = stdin;
+  if (p.rest.length) { var r = readFile(p.rest[0], "uniq"); if (r.err) return E(r.err); text = r.text; }
+  var a = lines(text), res = [], prev = null, cnt = 0;
+  a.concat([null]).forEach(function (l) { if (l === prev) { cnt++; return; } if (prev !== null) res.push(p.o.c ? String(cnt).padStart(7) + " " + prev : prev); prev = l; cnt = 1; });
+  return R0(res);
+};
+C.cut = function (args, stdin) { var d = "\t", f = null, files = [], i;
+  for (i = 0; i < args.length; i++) { var a = args[i];
+    if (a === "-d") d = args[++i]; else if (a.indexOf("-d") === 0) d = a.slice(2);
+    else if (a === "-f") f = args[++i]; else if (a.indexOf("-f") === 0) f = a.slice(2); else files.push(a); }
+  if (f === null) return E("cut: you must specify a list of bytes, characters, or fields\nTry 'cut --help' for more information.");
+  if (d.length !== 1) return E("cut: the delimiter must be a single character\nTry 'cut --help' for more information.");
+  var fields = []; f.split(",").forEach(function (x) { var m = x.split("-"); if (m.length === 1) fields.push(+x); else for (var k = +m[0] || 1; k <= (+m[1] || 99); k++) fields.push(k); });
+  var text = stdin; if (files.length) { var r = readFile(files[0], "cut"); if (r.err) return E(r.err); text = r.text; }
+  return R0(lines(text).map(function (l) { if (l.indexOf(d) < 0) return l; var s = l.split(d); return fields.filter(function (k) { return k <= s.length; }).map(function (k) { return s[k - 1]; }).join(d); }));
+};
+C.tr = function (args, stdin) { if (args.length < 2) return E("tr: missing operand"); var a = args[0], b = args[1];
+  function expand(s) { if (s === "a-z") return "abcdefghijklmnopqrstuvwxyz"; if (s === "A-Z") return "ABCDEFGHIJKLMNOPQRSTUVWXYZ"; return s; }
+  a = expand(a); b = expand(b); var res = stdin.split("").map(function (ch) { var i = a.indexOf(ch); return i < 0 ? ch : b[Math.min(i, b.length - 1)]; }).join("");
+  return R0(lines(res)); };
+C.find = function (args) {
+  var start = [], name = null, type = null, i;
+  for (i = 0; i < args.length; i++) { if (args[i] === "-name" || args[i] === "-iname") { name = args[++i]; var ci = args[i - 1] === "-iname"; } else if (args[i] === "-type") type = args[++i]; else if (args[i][0] !== "-") start.push(args[i]); }
+  if (!start.length) start = ["."];
+  var re = name ? new RegExp("^" + name.replace(/[.+^${}()|\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$", ci ? "i" : "") : null, res = [], err = [];
+  start.forEach(function (s) { var n = lookup(s); if (!n) { err.push("find: ‘" + s + "’: No such file or directory"); return; }
+    (function walk(path, node, nm) { var ok = (!re || re.test(nm)) && (!type || (type === "d" ? node.type === "d" : type === "f" ? node.type === "f" : node.type === "l"));
+      if (ok) res.push(path);
+      if (node.type === "d") { if (!canRead(node) || !canExec(node)) { err.push("find: ‘" + path + "’: Permission denied"); return; }
+        Object.keys(node.children).forEach(function (k) { walk(path.replace(/\/$/, "") + "/" + k, node.children[k], k); }); } })(s, n, s.split("/").pop() || s); });
+  return { out: res, err: err, code: err.length ? 1 : 0 };
+};
+C.file = function (args) { return R0(args.map(function (t) { var n = lookup(t, true), w = Math.max.apply(null, args.map(function (x) { return x.length; })) + 2;
+  var k = !n ? "cannot open `" + t + "' (No such file or directory)" : n.type === "d" ? "directory" : n.type === "l" ? "symbolic link to " + n.target : n.content === "" ? "empty" : n.content.indexOf("#!/bin/bash") === 0 ? "Bourne-Again shell script, Unicode text, UTF-8 text executable" : /\.png$/.test(t) ? "PNG image data" : /^[\x00-\x7f]*$/.test(n.content) ? "ASCII text" : "Unicode text, UTF-8 text";
+  return (t + ":").padEnd(w) + k; })); };
+C.whoami = function () { return R0([USER]); };
+C.id = function () { return R0([USER === "root" ? "uid=0(root) gid=0(root) groups=0(root)" : "uid=1000(xiaoxu) gid=1000(xiaoxu) groups=1000(xiaoxu),27(sudo)"]); };
+C.hostname = function () { return R0([OS === "openeuler" ? "xinghuo-oe" : HOST]); };
+C.uname = function (args) { var o = opts(args).o, k = KERNEL[OS], h = OS === "openeuler" ? "xinghuo-oe" : HOST;
+  if (o.a) return R0([OS === "openeuler" ? "Linux " + h + " " + k + " #1 SMP Fri Sep 26 12:00:00 CST 2025 x86_64 x86_64 x86_64 GNU/Linux" : "Linux " + h + " " + k + " #87-Ubuntu SMP PREEMPT_DYNAMIC Mon Sep 22 18:03:36 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux"]);
+  var r = []; if (o.s || !Object.keys(o).length) r.push("Linux"); if (o.n) r.push(h); if (o.r) r.push(k); if (o.m) r.push("x86_64"); if (o.o) r.push("GNU/Linux"); return R0([r.join(" ")]); };
+C.date = function () { var d = clock(), W = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  return R0([W[d.getDay()] + " " + MON[d.getMonth()] + " " + String(d.getDate()).padStart(2) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()) + " CST " + d.getFullYear()]); };
+C.clear = function () { out.innerHTML = ""; return R0(); };
+C.history = function () { return R0(hist.map(function (h, i) { return String(i + 1).padStart(5) + "  " + h; })); };
+C.which = function (args) { var known = { ls: "/usr/bin/ls", bash: "/usr/bin/bash", python3: "/usr/bin/python3", vim: "/usr/bin/vim", grep: "/usr/bin/grep", useradd: "/usr/sbin/useradd" };
+  var o = [], code = 0; args.forEach(function (a) { if (known[a]) o.push(known[a]); else if (C[a]) o.push("/usr/bin/" + a); else code = 1; }); return { out: o, err: [], code: code }; };
+C.type = function (args) { return R0(args.map(function (a) { return a === "cd" || a === "pwd" || a === "echo" || a === "history" ? a + " is a shell builtin" : a === "ll" ? "ll is aliased to `ls -alF'" : C[a] ? a + " is /usr/bin/" + a : "bash: type: " + a + ": not found"; })); };
+var ALIASES = { ll: "ls -alF", la: "ls -A" };
+C.alias = function (args) { if (!args.length) return R0(Object.keys(ALIASES).sort().map(function (k) { return "alias " + k + "='" + ALIASES[k] + "'"; }));
+  args.forEach(function (a) { var m = a.match(/^([\w-]+)=(.*)$/); if (m) ALIASES[m[1]] = m[2].replace(/^['"]|['"]$/g, ""); }); return R0(); };
+C.unalias = function (args) { args.forEach(function (a) { delete ALIASES[a]; }); return R0(); };
+C.chmod = function (args) {
+  if (args.length < 2) return E("chmod: missing operand\nTry 'chmod --help' for more information.");
+  var mode = args[0], err = [];
+  args.slice(1).forEach(function (t) { var n = lookup(t);
+    if (!n) { err.push("chmod: cannot access '" + t + "': No such file or directory"); return; }
+    if (n.owner !== USER && USER !== "root") { err.push("chmod: changing permissions of '" + t + "': Operation not permitted"); return; }
+    if (/^[0-7]{3,4}$/.test(mode)) { n.mode = parseInt(mode, 8); return; }
+    var ok = mode.split(",").every(function (part) { var m = part.match(/^([ugoa]*)([+\-=])([rwxt]*)$/); if (!m) return false;
+      var who = m[1] || "a", bits = 0; if (who.indexOf("a") >= 0) who = "ugo";
+      m[3].split("").forEach(function (b) { var v = b === "r" ? 4 : b === "w" ? 2 : b === "x" ? 1 : 0;
+        who.split("").forEach(function (w) { bits |= v << (w === "u" ? 6 : w === "g" ? 3 : 0); }); if (b === "t") bits |= 0o1000; });
+      if (m[2] === "+") n.mode |= bits; else if (m[2] === "-") n.mode &= ~bits;
+      else { var mask = 0; who.split("").forEach(function (w) { mask |= 7 << (w === "u" ? 6 : w === "g" ? 3 : 0); }); n.mode = (n.mode & ~mask) | bits; }
+      return true; });
+    if (!ok) err.push("chmod: invalid mode: ‘" + mode + "’\nTry 'chmod --help' for more information."); });
+  return { out: [], err: err, code: err.length ? 1 : 0 };
+};
+C.sudo = function (args) { if (!args.length) return E("usage: sudo -h | -K | -k | -V");
+  var save = USER; USER = "root"; var r = run(args.join(" ")); USER = save;
+  r.out = ['<span class="hint">[sudo] password for xiaoxu: （模拟终端里不用输密码）</span>'].concat(r.html ? r.out : r.out.map(esc)); r.html = true; return r; };
+C.su = function (args) { return E("（模拟终端不支持切换用户；第 5 章请在 WSL 或虚拟机里练 su 和 sudo）"); };
+C.man = function (args) { var t = args[0];
+  var M = { ls: "ls - 列出目录内容。常用：-l 详细信息  -a 显示隐藏文件  -h 大小用 K/M/G  -t 按时间排序  -r 倒序  -R 递归",
+    cd: "cd - 切换当前目录（bash 内置命令，用 help cd 查看）。cd 回家目录，cd .. 上一级，cd - 回到上一次的目录",
+    pwd: "pwd - 显示当前所在目录的绝对路径", mkdir: "mkdir - 创建目录。-p 连同不存在的上级目录一起建，已存在也不报错",
+    cp: "cp - 复制文件或目录。-r 复制目录  -i 覆盖前询问", mv: "mv - 移动或改名。mv 旧名 新名；mv 文件 目录/",
+    rm: "rm - 删除文件。-r 删除目录及里面的内容  -f 不提示、不报错  -i 每个都询问。删掉的文件不进回收站！",
+    grep: "grep - 在文本中查找匹配的行。-i 忽略大小写  -n 显示行号  -v 反选  -c 只数行数  -r 递归查目录",
+    head: "head - 显示文件开头几行，默认 10 行；-n 5 显示 5 行", tail: "tail - 显示文件末尾几行，默认 10 行；-f 持续跟踪新内容",
+    chmod: "chmod - 修改权限。数字法 chmod 755 文件；字母法 chmod u+x 文件、chmod go-w 文件",
+    find: "find - 按条件查找文件。find 目录 -name '*.log'  -type f 只找文件  -type d 只找目录" };
+  if (!t) return E("What manual page do you want?\nFor example, try 'man man'.");
+  return M[t] ? R0(["（模拟终端的简明说明；真实的 man 是英文的完整手册，按 q 退出）", "", M[t]]) : C[t] ? R0([t + "：用法见 help 和教材"]) : E("No manual entry for " + t, 16);
+};
+C.exit = function () { return R0(['<span class="hint">（真实终端里 exit 会关闭这个终端窗口；这里不会）</span>']); };
+C.exit.html = true;
+C.vim = C.vi = C.nano = function () { return R0(['<span class="hint">（模拟终端不支持编辑器；vim 的操作请用第 4 章的“vim 模式切换”动画练习）</span>']); };
+
+// ---------- 解析：变量、引号、通配符、管道、重定向 ----------
+function tokenize(line) {
+  var toks = [], cur = "", q = null, has = false, quoted = false;
+  for (var i = 0; i < line.length; i++) { var ch = line[i];
+    if (q) { if (ch === q) q = null; else cur += ch; continue; }
+    if (ch === "'" || ch === '"') { q = ch; has = true; quoted = true; continue; }
+    if (ch === "\\" && i + 1 < line.length) { cur += line[++i]; has = true; continue; }
+    if (/\s/.test(ch)) { if (has) { toks.push({ v: cur, q: quoted }); cur = ""; has = false; quoted = false; } continue; }
+    if (ch === "|" || ch === ">" || ch === ";" || ch === "&") { if (has) { toks.push({ v: cur, q: quoted }); cur = ""; has = false; quoted = false; }
+      if (ch === ">" && line[i + 1] === ">") { toks.push({ op: ">>" }); i++; } else if (ch === "&" && line[i + 1] === "&") { toks.push({ op: "&&" }); i++; } else toks.push({ op: ch }); continue; }
+    cur += ch; has = true; }
+  if (q) return null; if (has) toks.push({ v: cur, q: quoted }); return toks;
+}
+function expandVars(s) { return s.replace(/\$(\w+|\?)/g, function (m, v) { return v === "HOME" ? HOME : v === "USER" ? USER : v === "PWD" ? cwd : v === "SHELL" ? "/bin/bash" : v === "?" ? String(lastStatus) : v === "PATH" ? "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" : ""; }); }
+function glob(t) {
+  if (t.q || !/[*?]/.test(t.v)) return [t.v.replace(/^~(?=\/|$)/, HOME)];
+  var path = t.v.replace(/^~(?=\/|$)/, HOME), i = path.lastIndexOf("/"), dir = i >= 0 ? path.slice(0, i) || "/" : ".", pat = path.slice(i + 1);
+  var n = lookup(dir); if (!n || n.type !== "d") return [t.v];
+  var re = new RegExp("^" + pat.replace(/[.+^${}()|\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$");
+  var m = sortNames(Object.keys(n.children).filter(function (k) { return k[0] !== "." && re.test(k); }));
+  return m.length ? m.map(function (k) { return i >= 0 ? path.slice(0, i + 1) + k : k; }) : [t.v];
+}
+function braces(v) { var m = v.match(/^(.*?)\{([^{}]*,[^{}]*)\}(.*)$/); if (!m) return [v]; var r = []; m[2].split(",").forEach(function (x) { r = r.concat(braces(m[1] + x + m[3])); }); return r; }
+function runSimple(words, stdin) {
+  if (!words.length) return R0();
+  var name = words[0], args = words.slice(1);
+  if (ALIASES[name]) { var aw = ALIASES[name].split(/\s+/); name = aw[0]; args = aw.slice(1).concat(args); }
+  if (name === "./deploy.sh" || /\.sh$/.test(name)) { var n = lookup(name);
+    if (!n) return E("bash: " + name + ": No such file or directory", 127);
+    if (!canExec(n)) return E("bash: " + name + ": Permission denied", 126);
+    return R0(lines(n.content).filter(function (l) { return /^echo /.test(l); }).map(function (l) { return l.slice(5); })); }
+  if (args.indexOf("--help") >= 0 && C[name]) return C.man([name]);
+  if (!C[name]) return E(name + ": command not found", 127);
+  return C[name](args, stdin || "");
+}
+function run(line) {
+  var toks = tokenize(line);
+  if (toks === null) return E("（引号没有配对：真实终端会出现 > 等你继续输入，按 Ctrl+C 放弃）");
+  // 按 ; 和 && 拆成多条
+  var groups = [[]], seps = []; toks.forEach(function (t) { if (t.op === ";" || t.op === "&&") { groups.push([]); seps.push(t.op); } else groups[groups.length - 1].push(t); });
+  var total = { out: [], err: [], code: 0, html: false };
+  for (var g = 0; g < groups.length; g++) {
+    if (g > 0 && seps[g - 1] === "&&" && total.code !== 0) break;
+    var r = runPipeline(groups[g]); r.out = r.html ? r.out : r.out.map(esc);
+    total.out = total.out.concat(r.out); total.err = total.err.concat(r.err); total.code = r.code; total.html = true;
+  }
+  return total;
+}
+function runPipeline(toks) {
+  var redir = null, mode = null, cmds = [[]];
+  for (var i = 0; i < toks.length; i++) { var t = toks[i];
+    if (t.op === "|") { cmds.push([]); continue; }
+    if (t.op === ">" || t.op === ">>") { mode = t.op; redir = toks[i + 1] && toks[i + 1].v; i++; continue; }
+    if (t.op === "&") continue;
+    if (t.v !== undefined) { var v = t.q ? t.v : expandVars(t.v); braces(v).forEach(function (b) { glob({ v: b, q: t.q }).forEach(function (x) { cmds[cmds.length - 1].push(x); }); }); } }
+  if (mode && !redir) return E("bash: syntax error near unexpected token `newline'", 2);
+  var stdin = "", res = R0(), errs = [];
+  for (var k = 0; k < cmds.length; k++) { if (!cmds[k].length) return E("bash: syntax error near unexpected token `|'", 2);
+    res = runSimple(cmds[k], stdin); errs = errs.concat(res.err);
+    var plain = res.html ? res.out.map(function (x) { return x.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"); }) : res.out;
+    stdin = plain.length ? plain.join("\n") + "\n" : ""; if (k < cmds.length - 1) continue;
+    if (cmds.length > 1 && res.html && cmds[k][0] === "ls") res.out = plain, res.html = false; }
+  if (redir) { var pp = parentOf(redir), ex = pp.dir && pp.dir.children[pp.name];
+    if (!pp.dir) return { out: [], err: errs.concat(["bash: " + redir + ": No such file or directory"]), code: 1 };
+    if (ex && ex.type === "d") return { out: [], err: errs.concat(["bash: " + redir + ": Is a directory"]), code: 1 };
+    if ((ex && !canWrite(ex)) || (!ex && !canWrite(pp.dir))) return { out: [], err: errs.concat(["bash: " + redir + ": Permission denied"]), code: 1 };
+    if (!ex) ex = pp.dir.children[pp.name] = F(""); ex.content = (mode === ">>" ? ex.content : "") + stdin; ex.mtime = clock();
+    return { out: [], err: errs, code: res.code }; }
+  return { out: res.out, err: errs, code: res.code, html: res.html };
+}
+
+// ---------- 交互 ----------
+function exec(line) {
+  print(promptHTML() + esc(line));
+  var t = line.trim(); if (!t) return;
+  hist.push(t); hi = hist.length;
+  var r = run(t); lastStatus = r.code;
+  r.err.forEach(function (e) { e.split("\n").forEach(function (x) { print(esc(x), "err"); }); });
+  r.out.forEach(function (o) { print(o); });
+  checkTask(); setPrompt();
+}
+function complete() {
+  var v = input.value, m = v.match(/(\S*)$/), word = m[1], before = v.slice(0, v.length - word.length), isCmd = !before.trim();
+  var cands = [];
+  if (isCmd && word.indexOf("/") < 0) cands = Object.keys(C).concat(Object.keys(ALIASES)).filter(function (c) { return c.indexOf(word) === 0; });
+  else { var path = word.replace(/^~(?=\/|$)/, HOME), i = path.lastIndexOf("/"), dir = i >= 0 ? path.slice(0, i) || "/" : ".", pre = path.slice(i + 1), n = lookup(dir);
+    if (n && n.type === "d") cands = Object.keys(n.children).filter(function (k) { return k.indexOf(pre) === 0 && (pre[0] === "." || k[0] !== "."); })
+      .map(function (k) { var w = (i >= 0 ? word.slice(0, word.lastIndexOf("/") + 1) : "") + k; return n.children[k].type === "d" ? w + "/" : w; }); }
+  if (cands.length === 1) input.value = before + cands[0] + (/\/$/.test(cands[0]) ? "" : " ");
+  else if (cands.length > 1) { var c0 = cands[0], j = word.length; while (cands.every(function (c) { return c[j] && c[j] === c0[j]; })) j++;
+    if (j > word.length) input.value = before + c0.slice(0, j); else { print(promptHTML() + esc(v)); print(esc(sortNames(cands.slice()).join("  "))); } }
+}
+input.addEventListener("keydown", function (e) {
+  if (e.key === "Enter") { var v = input.value; input.value = ""; exec(v); }
+  else if (e.key === "Tab") { e.preventDefault(); complete(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); if (hi > 0) input.value = hist[--hi]; }
+  else if (e.key === "ArrowDown") { e.preventDefault(); if (hi < hist.length - 1) input.value = hist[++hi]; else { hi = hist.length; input.value = ""; } }
+  else if (e.ctrlKey && (e.key === "l" || e.key === "L")) { e.preventDefault(); out.innerHTML = ""; }
+  else if (e.ctrlKey && (e.key === "c" || e.key === "C") && !window.getSelection().toString()) { e.preventDefault(); print(promptHTML() + esc(input.value) + "^C"); input.value = ""; }
+});
+term.addEventListener("click", function () { if (!window.getSelection().toString()) input.focus({ preventScroll: true }); });
+
+var TASKS = {
+  treasure: { text: "任务：宝藏藏在 /srv 下面 5 层目录深处。先 <code>cat 寻宝说明.txt</code>，再按线索用 cd、ls、ls -a、pwd 找到 baozang.txt 并读出口令。", done: function () { return cwd === "/srv/xinghuo/projects/.hidden/2026/11" && hist.some(function (h) { return /cat .*baozang/.test(h); }); }, ok: "找到了！口令是 XINGHUO-2026。别忘了用 pwd 记下宝藏的绝对路径。" },
+  project: { text: "任务：家目录里有 15 个乱放的文件。先 <code>cat 整理要求.txt</code>，按要求建好 xinghuo 的 5 个子目录，再用通配符把文件分类移进去，最后用 <code>tree xinghuo</code> 检查。", done: function () { var x = lookup(HOME + "/xinghuo"); if (!x) return false; var h = lookup(HOME).children; return ["code", "data", "models", "logs", "docs"].every(function (k) { return x.children[k]; }) && !Object.keys(h).some(function (k) { return /\.(py|csv|pkl|log)$/.test(k); }); }, ok: "整理完成！.py、.csv、.pkl、.log 都归位了。用 tree xinghuo 看看最终结构。" },
+  logs: { text: "任务：分析 access.log。先 <code>cat 任务.txt</code>，用 wc、grep、cut、sort、uniq、head 组合成管道，回答四个问题。", done: function () { return hist.some(function (h) { return /uniq -c/.test(h) && /sort -rn/.test(h); }); }, ok: "漂亮！你已经会用“cut | sort | uniq -c | sort -rn | head”这条经典管道了。" },
+  perm: { text: "任务：先 <code>cat 任务.txt</code>，用 ls -l 读权限，用 chmod 让 deploy.sh 能运行，并把 report.txt 改成 640。", done: function () { var d = lookup(HOME + "/deploy.sh"), r = lookup(HOME + "/report.txt"); return d && (d.mode & 0o100) && r && (r.mode & 0o777) === 0o640; }, ok: "完成！deploy.sh 有了执行权限，report.txt 是 rw-r-----（640）。" },
+  openeuler: { text: "这是 openEuler 24.03 的模拟环境，提示符的样子和 Ubuntu 不同。试试 <code>cat /etc/os-release</code>、<code>uname -r</code>、<code>hostname</code>，和 Ubuntu 场景对比，填进实验 1-3 的记录表。", done: function () { return false; } }
+};
+var doneShown = false;
+function checkTask() { var t = TASKS[scene]; if (t && !doneShown && t.done()) { doneShown = true; print("★ " + esc(t.ok), "hint"); } }
+function load(s) {
+  scene = s; OS = s === "openeuler" ? "openeuler" : "ubuntu"; fs = baseFS(s); cwd = HOME; hist = []; hi = 0; doneShown = false; out.innerHTML = "";
+  ALIASES = { ll: "ls -alF", la: "ls -A" };
+  var task = document.getElementById("task"), t = TASKS[s];
+  task.style.display = t ? "block" : "none"; task.innerHTML = t ? t.text : "";
+  document.querySelectorAll("[data-scene]").forEach(function (b) { b.classList.toggle("on", b.dataset.scene === s); });
+  if (OS === "openeuler") print("\nAuthorized users only. All activities may be monitored and reported.\n\nWelcome to 6.6.0-72.0.0.76.oe2403.x86_64\n\nSystem information as of time: \tSun Nov  1 09:30:00 CST 2026\n");
+  else print("Welcome to Ubuntu 24.04.5 LTS (GNU/Linux 6.8.0-87-generic x86_64)\n\n * Documentation:  https://help.ubuntu.com\n\n（这是网页模拟终端，输入 help 查看支持的命令）\n");
+  setPrompt();
+}
+document.querySelectorAll("[data-scene]").forEach(function (b) { b.addEventListener("click", function () { load(b.dataset.scene); input.focus({ preventScroll: true }); }); });
+document.getElementById("reset").addEventListener("click", function () { load(scene); });
+var qs = new URLSearchParams(location.search).get("scene");
+load(TASKS[qs] || qs === "default" ? qs : "default");
+})();
+</script>
+<script src="../common/sim.js"></script>
+</body>
+</html>

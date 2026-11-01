@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>发行版家族树</title>
+<link rel="stylesheet" href="../common/sim.css">
+<style>
+svg { width:100%; height:auto; display:block; }
+.n rect { rx:8; stroke-width:2; cursor:pointer; transition: all .2s; }
+.n text { font-size:13px; text-anchor:middle; pointer-events:none; }
+.n.deb rect { fill:#fce4ec; stroke:#d81b60; } .n.rh rect { fill:#e3f2fd; stroke:#1e88e5; } .n.oe rect { fill:#fff3e0; stroke:#ef6c00; } .n.root rect { fill:#eceff1; stroke:#546e7a; }
+.n.sel rect { stroke-width:4; filter: drop-shadow(0 2px 3px rgba(0,0,0,.3)); }
+.n.dead text { text-decoration: line-through; fill:#90a4ae; }
+.edge { stroke:#b0bec5; stroke-width:2; fill:none; }
+.edge.dash { stroke-dasharray:5 4; }
+.legend span { display:inline-block; margin-right:12px; font-size:12px; }
+.legend i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; margin-right:3px; border:2px solid; }
+#card table.t td:first-child { white-space:nowrap; font-weight:600; background:#f5f7fa; }
+#card table.t td { text-align:left; }
+.quizrow button { margin:2px; }
+</style>
+</head>
+<body>
+<h1>Linux 发行版家族树</h1>
+<div class="sub">点击任意一个发行版，看它的来历和特点。实线表示“基于”；虚线表示“接替”（Rocky、AlmaLinux 接替 CentOS，都与 RHEL 兼容）或“推出了基于它的版本”。划线的表示已停止维护。</div>
+<div class="legend"><span><i style="background:#fce4ec;border-color:#d81b60"></i>Debian 系（.deb，apt）</span><span><i style="background:#e3f2fd;border-color:#1e88e5"></i>Red Hat 系（.rpm，dnf）</span><span><i style="background:#fff3e0;border-color:#ef6c00"></i>openEuler 系（.rpm，dnf）</span></div>
+<svg viewBox="0 0 800 330" id="svg" aria-label="发行版家族树"></svg>
+<div class="box" id="card"><h2>点击上面的一个发行版</h2><div class="note">提示：想知道一个陌生的 Linux 属于哪个家族，可以运行 <code>cat /etc/os-release</code>，看 ID_LIKE 一行；或者试试 <code>apt --version</code> 和 <code>dnf --version</code> 哪个能用。</div></div>
+<div class="box"><h2>小测验：它用哪条命令装软件？</h2><div id="q"></div><div class="row quizrow"><button data-a="apt">apt</button><button data-a="dnf">dnf</button></div><div class="msg" id="qmsg"></div></div>
+<script>
+(function () {
+var N = [
+  { id: "linux", x: 400, y: 30, t: "Linux 内核", c: "root", info: ["Linux 内核", "1991 年 Linus Torvalds 发布", "全部发行版共用的核心，负责进程、内存、文件、设备、网络", "—", "所有发行版"] },
+  { id: "debian", x: 130, y: 110, t: "Debian", c: "deb", p: "linux", info: ["Debian", "1993 年诞生，由全球志愿者社区维护", "以稳定著称，完全由社区运作，是 Ubuntu 等几百个发行版的基础", "apt", "服务器、追求稳定的用户"] },
+  { id: "rhel", x: 420, y: 110, t: "RHEL", c: "rh", p: "linux", info: ["Red Hat Enterprise Linux（RHEL）", "红帽公司的商业发行版，2002 年起推出", "企业服务器市场的标杆，付费订阅获得技术支持和认证", "dnf", "银行、电信等大型企业的服务器"] },
+  { id: "oe", x: 690, y: 110, t: "openEuler", c: "oe", p: "linux", info: ["openEuler（开源欧拉）", "华为 2019 年 12 月开源，2021 年捐赠给开放原子开源基金会", "独立演进的国产服务器操作系统，使用 rpm 包和 dnf 命令；支持 x86、ARM（鲲鹏）等多种芯片；每两年一个 LTS 版本，最新 24.03 LTS", "dnf", "国产化服务器、云计算、AI；HCIA-openEuler 认证"] },
+  { id: "ubuntu", x: 60, y: 200, t: "Ubuntu", c: "deb", p: "debian", info: ["Ubuntu", "2004 年由 Canonical 公司发布，基于 Debian", "最流行的发行版之一，每两年一个 LTS（维护 5 年）；WSL 默认安装它；AI 框架和 GPU 驱动支持最好。本书主线用 Ubuntu 24.04 LTS", "apt", "学习、AI 开发、云服务器"] },
+  { id: "deepin", x: 200, y: 200, t: "deepin", c: "deb", p: "debian", info: ["deepin（深度）", "武汉深之度公司发起的国产社区发行版", "以美观易用的桌面著称，早期基于 Debian；统信 UOS 桌面版与它同源", "apt", "个人桌面"] },
+  { id: "mint", x: 60, y: 280, t: "Linux Mint", c: "deb", p: "ubuntu", info: ["Linux Mint", "基于 Ubuntu 的社区发行版", "界面接近 Windows，适合从 Windows 转过来的桌面用户", "apt", "个人桌面"] },
+  { id: "uos", x: 200, y: 280, t: "统信 UOS 桌面版", c: "deb", p: "deepin", w: 120, info: ["统信 UOS（桌面版）", "统信软件公司推出的国产商业操作系统", "与 deepin 同源，用于政府、企业的办公电脑；服务器版另有基于 openEuler 的版本", "apt", "国产化办公电脑"] },
+  { id: "fedora", x: 340, y: 200, t: "Fedora", c: "rh", p: "rhel", info: ["Fedora", "红帽赞助的社区发行版", "新技术的“试验田”，新功能先在 Fedora 出现，成熟后进入 RHEL", "dnf", "开发者桌面、尝鲜"] },
+  { id: "centos", x: 470, y: 200, t: "CentOS 7", c: "rh", p: "rhel", dead: true, info: ["CentOS Linux 7", "曾经是 RHEL 的免费重新编译版，服务器上用得极多", "2024 年 6 月 30 日停止维护，不再有安全更新。老教材里常见，新服务器不要再用；它的继任者是 Rocky Linux、AlmaLinux 等", "yum（新系统用 dnf）", "（已停止维护）"] },
+  { id: "rocky", x: 400, y: 280, t: "Rocky Linux", c: "rh", p: "centos", dash: true, info: ["Rocky Linux", "CentOS 停止后由社区创建，与 RHEL 兼容", "免费，和 RHEL 的软件、命令一致，是 CentOS 的主要替代品之一", "dnf", "企业服务器"] },
+  { id: "alma", x: 510, y: 280, t: "AlmaLinux", c: "rh", p: "centos", dash: true, info: ["AlmaLinux", "社区维护、与 RHEL 兼容的免费发行版", "和 Rocky Linux 一样是 CentOS 的替代品", "dnf", "企业服务器"] },
+  { id: "kylin", x: 620, y: 200, t: "银河麒麟服务器版", c: "oe", p: "oe", w: 120, dash: true, info: ["银河麒麟高级服务器操作系统", "麒麟软件公司推出的国产商业操作系统", "服务器版有基于 openEuler 的版本，提供商业技术支持", "dnf", "政府、金融、电信等行业服务器"] },
+  { id: "uoss", x: 720, y: 280, t: "统信 UOS 服务器版", c: "oe", p: "oe", w: 120, dash: true, info: ["统信 UOS 服务器版", "统信软件公司推出", "服务器版有基于 openEuler 的版本", "dnf", "国产化服务器"] }
+];
+var svg = document.getElementById("svg"), ns = "http://www.w3.org/2000/svg";
+function el(t, a) { var e = document.createElementNS(ns, t); for (var k in a) e.setAttribute(k, a[k]); return e; }
+var byId = {}; N.forEach(function (n) { byId[n.id] = n; });
+N.forEach(function (n) { if (!n.p) return; var p = byId[n.p];
+  svg.appendChild(el("path", { "class": "edge" + (n.dash ? " dash" : ""), d: "M" + p.x + " " + (p.y + 16) + " C " + p.x + " " + (p.y + 45) + " " + n.x + " " + (n.y - 45) + " " + n.x + " " + (n.y - 16) })); });
+N.forEach(function (n) { var w = n.w || 100, g = el("g", { "class": "n " + n.c + (n.dead ? " dead" : ""), tabindex: 0, role: "button" });
+  g.appendChild(el("rect", { x: n.x - w / 2, y: n.y - 16, width: w, height: 32 }));
+  var t = el("text", { x: n.x, y: n.y + 5 }); t.textContent = n.t; g.appendChild(t);
+  g.addEventListener("click", function () { pick(n, g); }); g.addEventListener("keydown", function (e) { if (e.key === "Enter") pick(n, g); });
+  svg.appendChild(g); });
+function pick(n, g) {
+  document.querySelectorAll(".n").forEach(function (x) { x.classList.remove("sel"); }); g.classList.add("sel");
+  var i = n.info; document.querySelector("#card h2").textContent = i[0];
+  document.querySelector("#card").innerHTML = "<h2>" + i[0] + "</h2><table class='t'><tr><td>来历</td><td>" + i[1] + "</td></tr><tr><td>特点</td><td>" + i[2] + "</td></tr><tr><td>装软件</td><td><code>" + i[3] + "</code></td></tr><tr><td>适合</td><td>" + i[4] + "</td></tr></table>";
+}
+var pool = N.filter(function (n) { return n.info[3] === "apt" || n.info[3] === "dnf"; }), q = null, score = 0, total = 0;
+function ask() { q = pool[Math.floor(Math.random() * pool.length)]; document.getElementById("q").innerHTML = "<b>" + q.info[0] + "</b> 用哪条命令安装软件？（已答 " + total + " 题，答对 " + score + " 题）"; }
+document.querySelectorAll("[data-a]").forEach(function (b) { b.addEventListener("click", function () {
+  total++; var ok = b.dataset.a === q.info[3]; if (ok) score++;
+  document.getElementById("qmsg").innerHTML = ok ? "<span class='ok'>答对了！</span>" + q.info[0] + " 用 " + q.info[3] + "。" : "<span class='bad'>不对。</span>" + q.info[0] + " 用 " + q.info[3] + "，它属于" + (q.c === "deb" ? "Debian 系" : q.c === "rh" ? "Red Hat 系" : "openEuler 系") + "。";
+  ask(); }); });
+ask();
+})();
+</script>
+<script src="../common/sim.js"></script>
+</body>
+</html>

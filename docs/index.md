@@ -29,10 +29,19 @@
 
 | 章 | 正文字数 | 实验 | 课后练习<br>（可在线作答） | 术语 | 参考文献 | 交互动画 |
 |---|---|---|---|---|---|---|
-| [第 1 章](chapters/01-sample/index.md) | 0.1 万 | 1 | 5（3） | 2 | 1 | 1 |
-| **合计** | **0.1 万** | **1** | **5（3）** | **2** | **1** | **1** |
+| [第 1 章](chapters/01-intro/index.md) | 0.9 万 | 3 | 20（17） | 18 | 9 | 2 |
+| [第 2 章](chapters/02-command-line/index.md) | 0.1 万 | 3 | 5（3） | 0 | 1 | 0 |
+| [第 3 章](chapters/03-files/index.md) | 0.1 万 | 3 | 5（3） | 0 | 1 | 0 |
+| [第 4 章](chapters/04-text/index.md) | 0.1 万 | 3 | 5（3） | 0 | 1 | 0 |
+| [第 5 章](chapters/05-users/index.md) | 0.1 万 | 3 | 5（3） | 0 | 1 | 0 |
+| [第 6 章](chapters/06-packages/index.md) | 0.1 万 | 3 | 5（3） | 0 | 1 | 0 |
+| [第 7 章](chapters/07-processes/index.md) | 0.1 万 | 3 | 5（3） | 0 | 1 | 0 |
+| [第 8 章](chapters/08-storage/index.md) | 0.1 万 | 3 | 5（3） | 0 | 1 | 0 |
+| [第 9 章](chapters/09-network/index.md) | 0.1 万 | 3 | 5（3） | 0 | 1 | 0 |
+| [第 10 章](chapters/10-shell-script/index.md) | 0.1 万 | 3 | 5（3） | 0 | 1 | 0 |
+| **合计** | **1.5 万** | **30** | **65（44）** | **18** | **18** | **2** |
 
-正文字数只统计汉字，不含代码和课后练习；单选、多选和判断题可以在网页上直接作答。配套学习资源：[交互动画](sims/index.md) 1 个 · [学习图谱](learning-graph/index.md) 2 个概念 · [常见问题](faq/index.md) 2 问 · [术语表](appendix/glossary.md) 2 条。
+正文字数只统计汉字，不含代码和课后练习；单选、多选和判断题可以在网页上直接作答。配套学习资源：[交互动画](sims/index.md) 2 个 · [学习图谱](learning-graph/index.md) 2 个概念 · [常见问题](faq/index.md) 6 问 · [术语表](appendix/glossary.md) 18 条。
 
 <!-- stats:end -->
 
@@ -41,7 +50,7 @@
 <!-- toc:start -->
 | 章节 | 实验 |
 |---|---|
-| [第 1 章 认识 Linux 与搭建学习环境](chapters/01-intro/index.md) | 实验 1-1 ★ 实验名称<br>实验 1-2 ★ 实验名称<br>实验 1-3 ★ 实验名称 |
+| [第 1 章 认识 Linux 与搭建学习环境](chapters/01-intro/index.md) | 实验 1-1 ★ 用 WSL2 安装 Ubuntu 24.04<br>实验 1-2 ★ 认识我的系统：填写“系统身份证”<br>实验 1-3 ☆ 体验 openEuler，对比两个系统 |
 | [第 2 章 命令行入门](chapters/02-command-line/index.md) | 实验 2-1 ★ 实验名称<br>实验 2-2 ★ 实验名称<br>实验 2-3 ★ 实验名称 |
 | [第 3 章 文件与目录管理](chapters/03-files/index.md) | 实验 3-1 ★ 实验名称<br>实验 3-2 ★ 实验名称<br>实验 3-3 ★ 实验名称 |
 | [第 4 章 文本查看、编辑与处理](chapters/04-text/index.md) | 实验 4-1 ★ 实验名称<br>实验 4-2 ★ 实验名称<br>实验 4-3 ★ 实验名称 |

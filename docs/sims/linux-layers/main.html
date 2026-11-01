@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux 体系结构洋葱图</title>
+<link rel="stylesheet" href="../common/sim.css">
+<style>
+.wrap { display:grid; grid-template-columns: 330px 1fr; gap:12px; align-items:start; }
+@media (max-width:640px) { .wrap { grid-template-columns:1fr; } }
+svg { width:100%; max-width:330px; height:auto; display:block; margin:auto; }
+.ring { cursor:pointer; transition: opacity .2s, stroke-width .2s; stroke:#fff; stroke-width:2; }
+.ring.dim { opacity:.35; } .ring.hl { stroke:#263238; stroke-width:4; }
+.lbl { font-size:14px; font-weight:bold; fill:#fff; pointer-events:none; text-anchor:middle; }
+.dot { fill:#ffd54f; stroke:#263238; stroke-width:2; }
+.steps li { margin:3px 0; padding:2px 6px; border-radius:4px; font-size:13px; }
+.steps li.cur { background:var(--soft); font-weight:600; }
+.steps li.done { color:var(--muted); }
+#info h2 { margin-top:0; }
+.term { background:#1e1e1e; color:#e0e0e0; font-family:Consolas,monospace; font-size:12.5px; padding:6px 8px; border-radius:6px; white-space:pre; min-height:3.2em; overflow-x:auto; }
+</style>
+</head>
+<body>
+<h1>Linux 体系结构：一条命令的旅程</h1>
+<div class="sub">点击洋葱的任意一层看它的作用；点下面的按钮，看一条命令怎样从键盘一层层传到硬件，结果又怎样传回屏幕。</div>
+<div class="row ex"><span class="lbl">运行：</span>
+  <button data-run="ls">运行 ls</button>
+  <button data-run="py">运行 python3 hello.py</button>
+  <button data-run="bad">输错命令 lss</button>
+  <button id="next" class="main" disabled>下一步 ▶</button>
+  <button id="auto" disabled>自动播放</button>
+</div>
+<div class="wrap">
+  <svg viewBox="0 0 330 330" aria-label="Linux 四层洋葱图">
+    <circle class="ring" id="r-app" cx="165" cy="165" r="160" fill="#7e57c2"/>
+    <circle class="ring" id="r-shell" cx="165" cy="165" r="118" fill="#43a047"/>
+    <circle class="ring" id="r-kernel" cx="165" cy="165" r="76" fill="#1e88e5"/>
+    <circle class="ring" id="r-hw" cx="165" cy="165" r="36" fill="#546e7a"/>
+    <text class="lbl" x="165" y="30">应用程序</text>
+    <text class="lbl" x="165" y="72">Shell（bash）</text>
+    <text class="lbl" x="165" y="115">内核</text>
+    <text class="lbl" x="165" y="170">硬件</text>
+    <circle class="dot" id="dot" cx="165" cy="-20" r="9"/>
+  </svg>
+  <div>
+    <div class="box" id="info"><h2>点击一层看说明</h2><div id="desc">从外到内：应用程序 → Shell → 内核 → 硬件。用户通过 Shell 使用系统，应用程序通过系统调用请内核办事，只有内核能直接操作硬件。</div></div>
+    <div class="box"><h2>终端</h2><div class="term" id="term">xiaoxu@xinghuo:~$ </div></div>
+    <div class="box"><h2>步骤</h2><ol class="steps" id="steps"></ol></div>
+  </div>
+</div>
+<script>
+(function () {
+var INFO = {
+  app: ["应用程序", "各种命令和软件：ls、python3、vim、Nginx、浏览器……它们要读文件、上网、显示内容时，都要通过“系统调用”向内核申请，不能自己直接碰硬件。"],
+  shell: ["Shell（命令解释器）", "你和系统之间的“前台接待员”。它显示提示符、读入你输入的一行命令，找到对应的程序，请内核启动它；程序结束后再显示提示符。Ubuntu 默认的 Shell 是 bash。Shell 本身也是一个普通程序。"],
+  kernel: ["内核（Kernel）", "操作系统的“总经理”，直接管理硬件，负责五件事：进程管理、内存管理、文件系统、设备驱动、网络。所有程序都要通过它才能使用硬件。"],
+  hw: ["硬件", "CPU、内存、硬盘、网卡、键盘、显示器……真正干活的物理设备。只有内核（通过驱动程序）能直接操作它们。"]
+};
+var R = { app: 140, shell: 97, kernel: 56, hw: 0, out: 185 };
+var RUNS = {
+  ls: { cmd: "ls", out: "code  data  logs  models", steps: [
+    ["out", "你在键盘上敲 l、s、回车。键盘的信号由内核里的键盘驱动接收，交给终端窗口。", "hw"],
+    ["shell", "Shell（bash）读到一行 “ls”，到 PATH 里列出的目录中查找，找到程序 /usr/bin/ls。", "shell"],
+    ["kernel", "bash 请内核创建一个新进程来运行 /usr/bin/ls（系统调用 fork 和 execve）。", "kernel"],
+    ["app", "ls 程序开始运行，它需要知道当前目录里有哪些文件，于是发出系统调用：“请把目录内容告诉我”。", "app"],
+    ["kernel", "内核通过文件系统找到目录在硬盘上的位置……", "kernel"],
+    ["hw", "……磁盘驱动从硬盘读出数据。", "hw"],
+    ["kernel", "内核把目录里的文件名交还给 ls。", "kernel"],
+    ["app", "ls 把文件名排好序，写到“标准输出”，内核把这些字送到终端窗口显示。", "app"],
+    ["shell", "ls 运行结束，进程退出；bash 重新显示提示符，等你输入下一条命令。", "shell", true]]},
+  py: { cmd: "python3 hello.py", out: "你好，星火小组！", steps: [
+    ["out", "你输入 python3 hello.py 并回车。", "hw"],
+    ["shell", "bash 把这一行拆成两部分：命令 python3，参数 hello.py。在 PATH 中找到 /usr/bin/python3。", "shell"],
+    ["kernel", "bash 请内核启动 python3 进程，并把参数 hello.py 交给它。内核为它分配内存。", "kernel"],
+    ["app", "Python 解释器运行，发出系统调用读取 hello.py 文件的内容。", "app"],
+    ["hw", "内核通过文件系统和磁盘驱动从硬盘读出 hello.py。", "hw"],
+    ["app", "Python 逐行执行代码，遇到 print()，再通过系统调用把文字写到终端。", "app"],
+    ["shell", "程序结束，bash 显示新的提示符。", "shell", true]]},
+  bad: { cmd: "lss", out: "lss: command not found", err: true, steps: [
+    ["out", "你输入 lss 并回车（多打了一个 s）。", "hw"],
+    ["shell", "bash 在 PATH 列出的每个目录（/usr/local/bin、/usr/bin、/bin……）里查找叫 lss 的程序，都没有找到。", "shell"],
+    ["shell", "bash 没有请内核启动任何程序，直接显示报错 “command not found”，再显示提示符。命令拼错的问题在 Shell 这一层就被发现了。", "shell", true]]}
+};
+var dot = document.getElementById("dot"), steps = document.getElementById("steps"), term = document.getElementById("term");
+var nextBtn = document.getElementById("next"), autoBtn = document.getElementById("auto");
+var cur = null, idx = -1, timer = null, angle = -90;
+function show(layer) {
+  ["app", "shell", "kernel", "hw"].forEach(function (k) {
+    var el = document.getElementById("r-" + k);
+    el.classList.toggle("hl", k === layer); });
+  document.querySelector("#info h2").textContent = INFO[layer][0];
+  document.getElementById("desc").textContent = INFO[layer][1];
+}
+["app", "shell", "kernel", "hw"].forEach(function (k) { document.getElementById("r-" + k).addEventListener("click", function () { show(k); }); });
+function moveDot(where) { var r = R[where]; angle += 35; var a = angle * Math.PI / 180;
+  dot.setAttribute("cx", 165 + (where === "out" ? 0 : r * Math.cos(a))); dot.setAttribute("cy", where === "out" ? 0 : 165 + r * Math.sin(a)); }
+function start(k) {
+  clearInterval(timer); timer = null; autoBtn.textContent = "自动播放";
+  cur = RUNS[k]; idx = -1; angle = -90; steps.innerHTML = "";
+  cur.steps.forEach(function (s) { var li = document.createElement("li"); li.textContent = s[1]; steps.appendChild(li); });
+  term.textContent = "xiaoxu@xinghuo:~$ " + cur.cmd; moveDot("out");
+  nextBtn.disabled = false; autoBtn.disabled = false;
+  document.querySelectorAll("[data-run]").forEach(function (b) { b.classList.toggle("on", b.dataset.run === k); });
+  step();
+}
+function step() {
+  if (!cur) return; idx++;
+  var lis = steps.querySelectorAll("li");
+  lis.forEach(function (li, i) { li.className = i < idx ? "done" : i === idx ? "cur" : ""; });
+  if (idx >= cur.steps.length) { nextBtn.disabled = true; clearInterval(timer); timer = null; autoBtn.disabled = true; autoBtn.textContent = "自动播放"; return; }
+  var s = cur.steps[idx]; moveDot(s[0]); show(s[2]);
+  if (s[3]) { term.textContent = "xiaoxu@xinghuo:~$ " + cur.cmd + "\n" + cur.out + "\nxiaoxu@xinghuo:~$ "; }
+  if (idx === cur.steps.length - 1) { nextBtn.disabled = true; }
+}
+document.querySelectorAll("[data-run]").forEach(function (b) { b.addEventListener("click", function () { start(b.dataset.run); }); });
+nextBtn.addEventListener("click", step);
+autoBtn.addEventListener("click", function () {
+  if (timer) { clearInterval(timer); timer = null; autoBtn.textContent = "自动播放"; return; }
+  autoBtn.textContent = "暂停"; timer = setInterval(function () { if (idx >= cur.steps.length - 1) { clearInterval(timer); timer = null; autoBtn.textContent = "自动播放"; return; } step(); }, 1800);
+});
+})();
+</script>
+<script src="../common/sim.js"></script>
+</body>
+</html>

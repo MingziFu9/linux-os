@@ -13,8 +13,24 @@ description: 本书主要术语的中英文名称、简明定义和例子，按�
 
 | 术语 | 英文 | 定义 | 例子 |
 |---|---|---|---|
-| <span id="g-示例术语"></span>示例术语 | Example Term | 这里是术语表中的定义，鼠标悬停时显示 | 写一个学生熟悉的例子 |
-| <span id="g-另一个术语"></span>另一个术语 | Another Term | 以示例术语为基础的概念 | …… |
+| <span id="g-操作系统"></span>操作系统 | Operating System, OS | 管理计算机硬件和软件资源、为应用程序和用户提供服务的系统软件 | Windows、Ubuntu、Android |
+| <span id="g-开源"></span>开源 | Open Source | 公开程序的源代码，允许任何人在遵守许可证的前提下查看、修改和再发布 | Linux 内核的源代码可以在网上免费下载 |
+| <span id="g-Unix"></span>Unix | Unix | 1969 年贝尔实验室开发的多用户操作系统，Linux 的设计思想大多来自它 | “一切皆文件”“小工具组合”都源自 Unix |
+| <span id="g-GNU-计划"></span>GNU 计划 | GNU Project | 1983 年斯托曼发起的自由软件项目，目标是编写一套完全自由的类 Unix 操作系统 | ls、cp、grep、bash 都是 GNU 软件 |
+| <span id="g-GPL"></span>GPL | GNU General Public License | GNU 通用公共许可证，允许自由使用、修改和发布软件，但发布修改版必须同样公开源代码 | Linux 内核采用 GPL 第 2 版 |
+| <span id="g-内核"></span>内核 | Kernel | 操作系统最核心的部分，直接管理硬件，为上层程序提供进程、内存、文件、设备和网络等服务 | Ubuntu 24.04 使用 6.8 系列内核 |
+| <span id="g-Shell"></span>Shell | Shell | 用户和内核之间的命令解释器，接收用户输入的命令并交给系统执行，常见的是 bash | 在终端里输入 ls，由 bash 找到并启动 ls 程序 |
+| <span id="g-系统调用"></span>系统调用 | System Call | 应用程序请求内核提供服务（如读文件、分配内存）的接口 | ls 通过系统调用让内核读出目录内容 |
+| <span id="g-发行版"></span>发行版 | Distribution | 把 Linux 内核和各种软件、安装程序、软件包管理工具打包在一起、可以直接安装使用的完整操作系统 | Ubuntu、openEuler、Rocky Linux |
+| <span id="g-openEuler"></span>openEuler | openEuler | 华为 2019 年开源、现由开放原子开源基金会孵化的服务器操作系统，使用 rpm 包和 dnf 命令 | openEuler 24.03 LTS |
+| <span id="g-LTS"></span>LTS | Long Term Support | 长期支持版本，提供多年的安全更新和维护，适合服务器使用 | Ubuntu 24.04 LTS 标准维护到 2029 年 5 月 |
+| <span id="g-WSL"></span>WSL | Windows Subsystem for Linux | Windows 的 Linux 子系统，可以在 Windows 中直接运行 Linux 发行版；WSL2 在轻量虚拟机中运行真正的 Linux 内核 | 用 wsl --install 安装 Ubuntu |
+| <span id="g-虚拟机"></span>虚拟机 | Virtual Machine, VM | 用软件在一台物理计算机上模拟出来的完整计算机，有自己的虚拟 CPU、内存和硬盘，可以安装独立的操作系统 | 在 VirtualBox 里装一台 Ubuntu 虚拟机 |
+| <span id="g-快照"></span>快照 | Snapshot | 把虚拟机某一时刻的完整状态保存下来，以后可以一键恢复到这个状态 | 做实验前拍快照，弄坏了就恢复 |
+| <span id="g-云服务器"></span>云服务器 | Cloud Server | 云计算平台按需出租的虚拟服务器，用户通过网络远程登录和管理 | 阿里云 ECS、华为云 ECS |
+| <span id="g-终端"></span>终端 | Terminal | 输入命令、显示结果的文本窗口；终端里运行着 Shell | Ubuntu 的黑色命令窗口 |
+| <span id="g-命令提示符"></span>命令提示符 | Command Prompt | Shell 等待用户输入时显示的一行文字，通常包含用户名、主机名和当前目录 | xiaoxu@xinghuo:~$ |
+| <span id="g-root"></span>root | root | Linux 中权限最高的超级管理员账号，用户 ID 为 0，可以修改系统的任何文件 | 提示符以 # 结尾时表示当前是 root |
 
 ## 第 2 章 命令行入门
 
