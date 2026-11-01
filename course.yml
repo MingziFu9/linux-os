@@ -1,0 +1,58 @@
+# ============================================================
+# 课程配置：全书唯一需要手改的配置文件
+# 改完后运行  python tools/course.py sync  ，会自动更新：
+#   mkdocs.yml 的站点名和导航、首页课程信息与目录、缺少的章节骨架、
+#   实验目录、术语表的章节小节、学习图谱的章节列表、附录编号
+# 课件（tools/make_slides.py）、教案（tools/make_lesson_plan.py）、Word/PDF 版（tools/export_docx.py）
+# 也从这里读取课程名、学时等信息
+# ============================================================
+
+title: Linux 操作系统
+description: 面向成人教育人工智能技术应用专业（专科）的《Linux 操作系统》教材，零基础起步，以 Ubuntu 24.04 为主线、openEuler 对照，贯穿“星火 AI 小组”服务器运维项目，附华为 HCIA-openEuler 考点对照
+audience: 成人教育（继续教育）人工智能技术应用专业专科学生，多为在职学习者
+github_user: MingziFu9                # 网址 https://<github_user>.github.io/<repo>/
+repo: linux-os
+
+credits: 3                            # 学分
+hours: {theory: 48, lab: 6}           # 学时：理论 + 实验（理论中线下 10）
+semester: 2                           # 开课学期
+exam: 闭卷                            # 期末考核方式
+labs_per_chapter: 3                   # 每章实验数；0 表示没有实验
+lab_section: 本章实验                 # 实验部分的二级标题
+lab_word: 实验                        # 每个实验的三级标题前缀（### 实验 N-M）
+frontier_title: AI 与 Linux           # 每章“前沿”小节的名称
+certificates:
+  - name: 华为认证 openEuler 工程师（HCIA-openEuler）
+    issuer: 华为技术有限公司，考试代码 H12-611
+
+# 章节：dir 是 docs/chapters/ 下的文件夹名（两位章号开头），short 用于学习图谱等窄处
+# theory / lab 是本章学时；offline 是本章线下学时
+chapters:
+  - {dir: 01-intro, title: 认识 Linux 与搭建学习环境, short: 认识 Linux, theory: 4, lab: 1, offline: 1}
+  - {dir: 02-command-line, title: 命令行入门, short: 命令行, theory: 5, lab: 0, offline: 1}
+  - {dir: 03-files, title: 文件与目录管理, short: 文件与目录, theory: 5, lab: 1, offline: 1}
+  - {dir: 04-text, title: 文本查看、编辑与处理, short: 文本处理, theory: 5, lab: 0, offline: 1}
+  - {dir: 05-users, title: 用户、组与权限, short: 用户与权限, theory: 5, lab: 1, offline: 1}
+  - {dir: 06-packages, title: 软件安装与包管理, short: 软件与容器, theory: 4, lab: 0, offline: 1}
+  - {dir: 07-processes, title: 进程、服务与定时任务, short: 进程与服务, theory: 5, lab: 1, offline: 1}
+  - {dir: 08-storage, title: 磁盘、文件系统与系统监控, short: 磁盘与监控, theory: 5, lab: 0, offline: 1}
+  - {dir: 09-network, title: 网络配置与远程管理, short: 网络与远程, theory: 5, lab: 1, offline: 1}
+  - {dir: 10-shell-script, title: Shell 脚本编程与综合项目, short: Shell 脚本, theory: 5, lab: 1, offline: 1}
+
+# 其他页面：追加在导航“常见问题”之后
+extra_pages: [{file: mock-exam.md, title: 在线模拟卷}]
+
+# 附录：docs/appendix/ 下的文件，按顺序自动编号为 A、B、C……（术语表固定为 glossary.md）
+appendices:
+  - {file: a-commands.md, title: 常用命令速查}
+  - {file: b-environment.md, title: 实验环境与随书文件}
+  - {file: c-errors.md, title: 常见报错速查}
+  - {file: glossary.md, title: 术语表}
+  - {file: e-project.md, title: 实验报告模板与综合项目指南}
+  - {file: f-openeuler.md, title: openEuler 命令速查}
+
+# 教案默认设置（每章可在 lesson-plans/chNN.yml 里覆盖）
+lesson_plan:
+  online_ratio: 0.8                   # 线上学时占比（开放大学以线上为主，按实际改）
+  teacher: ""                         # 授课教师，留空则教案上留出填写位置
+  school: ""                          # 学校名称，留空则不显示

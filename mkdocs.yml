@@ -1,0 +1,62 @@
+# 站点名、描述、网址和 nav 由 python tools/course.py sync 根据 course.yml 生成，请改 course.yml，不要手改这几项
+site_name: Linux 操作系统
+site_description: 面向成人教育人工智能技术应用专业（专科）的《Linux 操作系统》教材，零基础起步，以 Ubuntu 24.04 为主线、openEuler 对照，贯穿“星火 AI 小组”服务器运维项目，附华为 HCIA-openEuler 考点对照
+site_url: https://mingzifu9.github.io/linux-os/
+repo_url: https://github.com/MingziFu9/linux-os
+docs_dir: docs
+theme:
+  name: material
+  language: zh
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - abbr
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - tables
+  - pymdownx.arithmatex:
+      generic: true
+  - toc:
+      permalink: true
+extra_css:
+  - css/extra.css
+extra_javascript:
+  - javascripts/mathjax.js
+  - javascripts/book.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
+nav:
+  - 首页: index.md
+  - 课程描述: course-description.md
+  - "第 1 章 认识 Linux 与搭建学习环境": chapters/01-intro/index.md
+  - "第 2 章 命令行入门": chapters/02-command-line/index.md
+  - "第 3 章 文件与目录管理": chapters/03-files/index.md
+  - "第 4 章 文本查看、编辑与处理": chapters/04-text/index.md
+  - "第 5 章 用户、组与权限": chapters/05-users/index.md
+  - "第 6 章 软件安装与包管理": chapters/06-packages/index.md
+  - "第 7 章 进程、服务与定时任务": chapters/07-processes/index.md
+  - "第 8 章 磁盘、文件系统与系统监控": chapters/08-storage/index.md
+  - "第 9 章 网络配置与远程管理": chapters/09-network/index.md
+  - "第 10 章 Shell 脚本编程与综合项目": chapters/10-shell-script/index.md
+  - 交互动画:
+    - sims/index.md
+  - 学习图谱: learning-graph/index.md
+  - 常见问题: faq/index.md
+  - "在线模拟卷": mock-exam.md
+  - 证书考点对照: certificate.md
+  - 附录:
+    - "附录 A 常用命令速查": appendix/a-commands.md
+    - "附录 B 实验环境与随书文件": appendix/b-environment.md
+    - "附录 C 常见报错速查": appendix/c-errors.md
+    - "附录 D 术语表": appendix/glossary.md
+    - "附录 E 实验报告模板与综合项目指南": appendix/e-project.md
+    - "附录 F openEuler 命令速查": appendix/f-openeuler.md

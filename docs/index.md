@@ -1,0 +1,62 @@
+# Linux 操作系统
+
+**面向成人教育人工智能技术应用专业（专科）的《课程名称》教材**
+
+<!-- 书名、课程信息框和“目录与实验”表由 python tools/course.py sync 根据 course.yml 生成；全书概览表由 python tools/book_stats.py 生成 -->
+
+<!-- course:start -->
+!!! abstract "课程信息"
+    3 学分 · 54 学时（理论 48 学时 + 实验 6 学时） · 第 2 学期 · 10 章 · 30 个实验 · 期末闭卷
+
+    对应证书：华为认证 openEuler 工程师（HCIA-openEuler）
+<!-- course:end -->
+
+## 这本书讲什么
+
+两三段话：这门课研究什么、学生身边哪里用得到、全书从哪里讲到哪里。
+
+## 本书的特点
+
+- **通俗易懂**：用生活中的例子和“算一算”小计算讲清原理，公式只保留最必要的部分；
+- **每章动手实验**：★ 为基础实验，☆ 为拓展实验，教师可按课时选做，其余作为课后练习；
+- **结果真实**：书中的运行结果都是编者实际运行得到的；编写环境无法运行的部分标为“待实测”，并提供记录表；
+- **在线练习**：每章课后的单选、多选和判断题可以在网页上直接作答，并查看解析；
+- **贴近岗位与证书**：（有证书的课程写明对应证书，链接到[证书考点对照](certificate.md)）。
+
+## 全书概览
+
+<!-- stats:start -->
+
+| 章 | 正文字数 | 实验 | 课后练习<br>（可在线作答） | 术语 | 参考文献 | 交互动画 |
+|---|---|---|---|---|---|---|
+| [第 1 章](chapters/01-sample/index.md) | 0.1 万 | 1 | 5（3） | 2 | 1 | 1 |
+| **合计** | **0.1 万** | **1** | **5（3）** | **2** | **1** | **1** |
+
+正文字数只统计汉字，不含代码和课后练习；单选、多选和判断题可以在网页上直接作答。配套学习资源：[交互动画](sims/index.md) 1 个 · [学习图谱](learning-graph/index.md) 2 个概念 · [常见问题](faq/index.md) 2 问 · [术语表](appendix/glossary.md) 2 条。
+
+<!-- stats:end -->
+
+## 目录与实验
+
+<!-- toc:start -->
+| 章节 | 实验 |
+|---|---|
+| [第 1 章 认识 Linux 与搭建学习环境](chapters/01-intro/index.md) | 实验 1-1 ★ 实验名称<br>实验 1-2 ★ 实验名称<br>实验 1-3 ★ 实验名称 |
+| [第 2 章 命令行入门](chapters/02-command-line/index.md) | 实验 2-1 ★ 实验名称<br>实验 2-2 ★ 实验名称<br>实验 2-3 ★ 实验名称 |
+| [第 3 章 文件与目录管理](chapters/03-files/index.md) | 实验 3-1 ★ 实验名称<br>实验 3-2 ★ 实验名称<br>实验 3-3 ★ 实验名称 |
+| [第 4 章 文本查看、编辑与处理](chapters/04-text/index.md) | 实验 4-1 ★ 实验名称<br>实验 4-2 ★ 实验名称<br>实验 4-3 ★ 实验名称 |
+| [第 5 章 用户、组与权限](chapters/05-users/index.md) | 实验 5-1 ★ 实验名称<br>实验 5-2 ★ 实验名称<br>实验 5-3 ★ 实验名称 |
+| [第 6 章 软件安装与包管理](chapters/06-packages/index.md) | 实验 6-1 ★ 实验名称<br>实验 6-2 ★ 实验名称<br>实验 6-3 ★ 实验名称 |
+| [第 7 章 进程、服务与定时任务](chapters/07-processes/index.md) | 实验 7-1 ★ 实验名称<br>实验 7-2 ★ 实验名称<br>实验 7-3 ★ 实验名称 |
+| [第 8 章 磁盘、文件系统与系统监控](chapters/08-storage/index.md) | 实验 8-1 ★ 实验名称<br>实验 8-2 ★ 实验名称<br>实验 8-3 ★ 实验名称 |
+| [第 9 章 网络配置与远程管理](chapters/09-network/index.md) | 实验 9-1 ★ 实验名称<br>实验 9-2 ★ 实验名称<br>实验 9-3 ★ 实验名称 |
+| [第 10 章 Shell 脚本编程与综合项目](chapters/10-shell-script/index.md) | 实验 10-1 ★ 实验名称<br>实验 10-2 ★ 实验名称<br>实验 10-3 ★ 实验名称 |
+
+附录：[A 常用命令速查](appendix/a-commands.md) · [B 实验环境与随书文件](appendix/b-environment.md) · [C 常见报错速查](appendix/c-errors.md) · [D 术语表](appendix/glossary.md) · [E 实验报告模板与综合项目指南](appendix/e-project.md) · [F openEuler 命令速查](appendix/f-openeuler.md)
+<!-- toc:end -->
+
+## 配套资源
+
+- [交互动画](sims/index.md)、[学习图谱](learning-graph/index.md)、[常见问题](faq/index.md)
+- 实验代码与数据：仓库中的 `labs/` 目录
+- 课件、教案和 Word/PDF 版教材：见仓库的 Releases 页面
