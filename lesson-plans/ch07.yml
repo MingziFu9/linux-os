@@ -1,0 +1,158 @@
+# 第 7 章教案，由 make_lesson_plan.py draft 生成后人工修改。线上：课前按节自主学习（线上理论学时）+ 课后线上实验（实验学时）；线下面授讲重点难点、讲评实验。
+chapter: 7
+online: 5
+offline: 1
+methods:
+- 讲授法
+- 案例教学法
+- 演示法
+- 线上自主学习
+- 实验教学法
+objectives:
+  knowledge:
+  - 解释程序与进程、PID 与父进程的关系，说出进程的几种常见状态
+  - 说出系统从开机到登录的大致过程
+  skill:
+  - 会用 `ps aux`、`ps -ef`、`top`、`pgrep` 查看进程，读懂每一列的含义
+  - 会用 `kill`、`kill -9`、`pkill` 结束进程，说出 SIGTERM 和 SIGKILL 的区别；会用 `&`、`jobs`、`fg`、`bg`、`nohup` 管理前台和后台任务
+  - 会用 `systemctl` 启动、停止、重启服务，设置开机自启，用 `journalctl` 查看服务日志；能为自己的程序写一个 `.service` 文件
+  - 会写 crontab 的五个时间字段，用 `crontab -e` 设置定时任务，知道输出和报错去了哪里
+  quality:
+  - 养成先礼后兵（先 kill 再 kill -9）、先看日志再动手的运维习惯
+  - 体会自动化运维对可靠性的作用，增强责任意识
+key_points:
+- ps、top 查看进程与进程状态
+- 前台后台作业与 nohup
+- kill 与信号：SIGTERM 和 SIGKILL
+- systemctl、journalctl 与单元文件
+- crontab 的五个字段
+difficulties:
+- point: 区分 start 与 enable，写对 systemd 单元文件
+  solution: 逐行讲解 xinghuo.service，现场故意把 ExecStart 写成相对路径，看 status=203/EXEC，再修正并 daemon-reload
+- point: crontab 五个字段和 cron 运行环境的坑
+  solution: 用 crontab 翻译器动画练习常见写法；演示 * 2 * * * 的错误和相对路径导致的失败
+process:
+- phase: 课前（线上）
+  steps:
+  - name: 自主学习
+    minutes: 5
+    content: 7.1 程序与进程
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 区分程序与进程，认识 PID
+  - name: 自主学习
+    minutes: 30
+    content: 7.2 查看进程：`ps`、`top` 和 `htop`、进程的状态
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用 ps、top 查看进程，读懂进程状态
+  - name: 自主学习
+    minutes: 10
+    content: 7.3 前台与后台
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令、操作交互动画，完成节后小测
+    intent: 会管理前台和后台作业
+  - name: 自主学习
+    minutes: 20
+    content: 7.4 结束进程：信号：`kill` 和信号、按名字结束、`nohup`
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用信号结束进程，会用 nohup
+  - name: 自主学习
+    minutes: 70
+    content: 7.5 系统服务与 systemd：服务是什么、`systemctl`、`journalctl`、把自己的程序写成服务
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用 systemctl、journalctl，把应用写成服务
+  - name: 自主学习
+    minutes: 25
+    content: 7.6 定时任务 cron：crontab 的格式、`crontab -e`、输出和报错去哪了
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令、操作交互动画，完成节后小测
+    intent: 会用 crontab 设置定时任务
+  - name: 自主学习
+    minutes: 5
+    content: 7.7 系统启动过程
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 说出系统启动的主要步骤
+  - name: 自主学习
+    minutes: 5
+    content: 7.8 本章常见问题对照
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会对照表格排除进程和服务的常见问题
+  - name: 自主学习
+    minutes: 10
+    content: 7.9 AI 与 Linux：训练几个小时，断网也不怕
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会让长时间训练在断线后继续运行
+- phase: 课中（线下面授）
+  steps:
+  - name: 情景导入
+    minutes: 5
+    content: '情景导入：上一章，情感分析应用终于跑起来了。小许很得意，关掉笔记本回家了。第二天一早，方组长在群里问：“网页怎么打不开了？”
+
+
+      小……'
+    teacher: 回顾情景，请学生说出线上学习中遇到的疑问
+    student: 结合情景提出问题，分享线上学习收获
+    intent: 联系工作场景，激发学习兴趣
+  - name: 重点讲解
+    minutes: 12
+    content: 7.4 结束进程：信号：`kill` 和信号、按名字结束、`nohup`
+    teacher: 精讲本节重点和难点，结合交互动画和现场命令演示，针对线上小测中的错误答疑
+    student: 跟着在终端里操作、回答提问，订正线上小测中的错误
+    intent: 会用信号结束进程，会用 nohup
+  - name: 重点讲解
+    minutes: 12
+    content: 7.5 系统服务与 systemd：服务是什么、`systemctl`、`journalctl`、把自己的程序写成服务
+    teacher: 精讲本节重点和难点，结合交互动画和现场命令演示，针对线上小测中的错误答疑
+    student: 跟着在终端里操作、回答提问，订正线上小测中的错误
+    intent: 会用 systemctl、journalctl，把应用写成服务
+  - name: 课堂练习
+    minutes: 8
+    content: 课后练习中的单选、判断题（在线作答，共 17 题，选做）
+    teacher: 组织学生在网页上作答，讲评错误率高的题
+    student: 在线作答，查看解析
+    intent: 即时检验学习效果
+  - name: 实验讲评与答疑
+    minutes: 5
+    content: 讲评上一章实验报告中的共性问题，说明本章实验的关键步骤和注意事项
+    teacher: 展示典型实验结果和常见错误，布置本章实验
+    student: 对照讲评检查自己的实验，记录本章实验要点
+    intent: 衔接线上实验，减少实验中的卡顿
+  - name: 小结
+    minutes: 3
+    content: 用本章知识导图回顾要点，预告下一章
+    teacher: 带领学生梳理知识导图
+    student: 复述本章要点
+    intent: 形成知识结构
+- phase: 课后（线上）
+  steps:
+  - name: 线上实验
+    minutes: 23
+    content: 实验 7-1 ★ 管住进程
+    teacher: 在学习平台发布实验指导，在线答疑，批改实验报告
+    student: 按教材步骤完成实验，填写记录表，提交实验报告
+    intent: 动手完成实验关键步骤，把本章知识用到实际操作中
+  - name: 线上实验
+    minutes: 22
+    content: 实验 7-2 ★ 让 AI 应用开机自启
+    teacher: 在学习平台发布实验指导，在线答疑，批改实验报告
+    student: 按教材步骤完成实验，填写记录表，提交实验报告
+    intent: 动手完成实验关键步骤，把本章知识用到实际操作中
+  - name: 课后巩固（课外）
+    minutes: 60
+    content: 完成本章课后练习（在线作答 17 题，简答 / 实操 3 题），选做实验：实验 7-3
+    teacher: 批改作业和实验报告，在讨论区答疑
+    student: 完成练习，错题点“回看”复习对应小节
+    intent: 巩固知识，形成技能
+homework:
+- '简答题：小许运行 `systemctl status xinghuo`，看到 `Active: activating (auto-restart) (Result: exit-code)` 和 `(code=exited, status=203/EXEC)`。说明这是什么情况，应该怎样排查。'
+- 简答题：写出满足下列要求的 crontab 行：① 每天凌晨 1 点 30 分运行 `/opt/scripts/clean.sh`，输出和报错都追加到 `/var/log/clean.log`；② 工作日每 15 分钟运行一次 `/opt/scripts/check.sh`。
+- 实操题：在自己的 Ubuntu 中完成并写出命令：① 在后台运行 `sleep 600`，用两种方法查出它的 PID；② 把它调到前台再暂停，然后让它在后台继续；③ 用 SIGTERM 结束它；④ 查看 cron 服务是否在运行、是否开机自启；⑤ 添加一个每 5 分钟把当前时间追加到 `~/time.log` 的定时任务，并查看。
+- 实验报告：实验 7-1、实验 7-2、实验 7-3
+assessment: 课堂练习正确率、课后作业和实验报告计入平时成绩
+reflection: ''

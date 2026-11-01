@@ -1,0 +1,149 @@
+# 第 6 章教案，由 make_lesson_plan.py draft 生成后人工修改。线上：课前按节自主学习（线上理论学时）+ 课后线上实验（实验学时）；线下面授讲重点难点、讲评实验。
+chapter: 6
+online: 3
+offline: 1
+methods:
+- 讲授法
+- 案例教学法
+- 演示法
+- 线上自主学习
+- 实验教学法
+objectives:
+  knowledge:
+  - 说出 Linux 上安装软件的几种方式，解释软件包、依赖、软件源的含义
+  - 说出 openEuler 上 `rpm`、`dnf` 与 Ubuntu 上 `dpkg`、`apt` 的对应关系
+  - 说出容器和软件包的区别，知道 iSula 的基本命令
+  skill:
+  - 会改 Ubuntu 的软件源为国内镜像，改错时能恢复
+  - 会用 `apt update`、`upgrade`、`search`、`show`、`install`、`remove`、`autoremove` 和 `dpkg -l`、`-L`、`-S` 管理和查询软件
+  - 会用 `venv` 为项目建 Python 虚拟环境，用 pip 和 `requirements.txt` 安装依赖，解释为什么不要用 `sudo pip`
+  quality:
+  - 树立软件来源安全意识，优先使用官方软件源和可信镜像
+  - 养成为每个项目建立独立 Python 环境、固定依赖版本的工程习惯
+key_points:
+- 软件包、依赖与软件源
+- 换国内镜像源
+- apt 的 update、install、remove、purge
+- rpm 与 dnf 对照
+- venv 虚拟环境与 pip
+difficulties:
+- point: 理解为什么不能对系统 Python 直接 pip install
+  solution: 现场演示 externally-managed-environment 报错，再用虚拟环境解决，对比 which python 的结果
+- point: 区分 update 与 upgrade、remove 与 purge
+  solution: 用“更新商店目录”与“升级已装 App”的比喻，配合实际输出对比配置文件是否保留
+process:
+- phase: 课前（线上）
+  steps:
+  - name: 自主学习
+    minutes: 10
+    content: 6.1 Linux 上怎样装软件：几种安装方式、软件包和依赖、软件源
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 说出软件包、依赖和软件源的含义
+  - name: 自主学习
+    minutes: 15
+    content: 6.2 软件源与国内镜像：看懂软件源配置、换成国内镜像、改错了怎么恢复
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会把软件源换成国内镜像，改错能恢复
+  - name: 自主学习
+    minutes: 30
+    content: 6.3 用 apt 管理软件：`update` 和 `upgrade`、`search` 和 `show`、`install`、`remove`、`purge`、`autoremove`等
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令、操作交互动画，完成节后小测
+    intent: 会用 apt 安装、查询、卸载软件
+  - name: 自主学习
+    minutes: 10
+    content: 6.4 openEuler 怎么装软件：rpm 与 dnf
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 知道 openEuler 的 rpm 和 dnf 用法
+  - name: 自主学习
+    minutes: 35
+    content: 6.5 为 AI 应用准备 Python 环境：系统自带的 Python、为什么不要用 `sudo pip`、用 venv 建虚拟环境、pip 换源和 requirements.txt等
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用 venv 建虚拟环境，运行情感分析应用
+  - name: 自主学习
+    minutes: 10
+    content: 6.6 装一个网页服务器：Nginx
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会安装 Nginx 并验证
+  - name: 自主学习
+    minutes: 5
+    content: 6.7 其他安装方式（了解）：源码编译、官方安装脚本与二进制包、Snap
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 了解源码编译、安装脚本和 Snap
+  - name: 自主学习
+    minutes: 10
+    content: 6.8 容器入门与 iSula：容器是什么、iSula 基本命令
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 理解容器与镜像，认识 iSula 基本命令
+  - name: 自主学习
+    minutes: 5
+    content: 6.9 本章常见问题对照
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会对照表格排除安装中的常见错误
+  - name: 自主学习
+    minutes: 5
+    content: 6.10 AI 与 Linux：GPU 驱动和 CUDA 为什么总装不上
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 理解驱动、CUDA、框架三层版本的关系
+- phase: 课中（线下面授）
+  steps:
+  - name: 情景导入
+    minutes: 5
+    content: 情景导入：账号开好了，方组长把小组的“评论情感分析”小应用交给小许：“这是小周写的，输入一句商品评论，判断是好评还是差评。它要 P……
+    teacher: 回顾情景，请学生说出线上学习中遇到的疑问
+    student: 结合情景提出问题，分享线上学习收获
+    intent: 联系工作场景，激发学习兴趣
+  - name: 重点讲解
+    minutes: 12
+    content: 6.3 用 apt 管理软件：`update` 和 `upgrade`、`search` 和 `show`、`install`、`remove`、`purge`、`autoremove`等
+    teacher: 精讲本节重点和难点，结合交互动画和现场命令演示，针对线上小测中的错误答疑
+    student: 跟着在终端里操作、回答提问，订正线上小测中的错误
+    intent: 会用 apt 安装、查询、卸载软件
+  - name: 重点讲解
+    minutes: 12
+    content: 6.5 为 AI 应用准备 Python 环境：系统自带的 Python、为什么不要用 `sudo pip`、用 venv 建虚拟环境、pip 换源和 requirements.txt等
+    teacher: 精讲本节重点和难点，结合交互动画和现场命令演示，针对线上小测中的错误答疑
+    student: 跟着在终端里操作、回答提问，订正线上小测中的错误
+    intent: 会用 venv 建虚拟环境，运行情感分析应用
+  - name: 课堂练习
+    minutes: 8
+    content: 课后练习中的单选、判断题（在线作答，共 17 题，选做）
+    teacher: 组织学生在网页上作答，讲评错误率高的题
+    student: 在线作答，查看解析
+    intent: 即时检验学习效果
+  - name: 实验讲评与答疑
+    minutes: 5
+    content: 讲评上一章实验报告中的共性问题，说明本章实验的关键步骤和注意事项
+    teacher: 展示典型实验结果和常见错误，布置本章实验
+    student: 对照讲评检查自己的实验，记录本章实验要点
+    intent: 衔接线上实验，减少实验中的卡顿
+  - name: 小结
+    minutes: 3
+    content: 用本章知识导图回顾要点，预告下一章
+    teacher: 带领学生梳理知识导图
+    student: 复述本章要点
+    intent: 形成知识结构
+- phase: 课后（线上）
+  steps:
+  - name: 课后巩固（课外）
+    minutes: 60
+    content: 完成本章课后练习（在线作答 17 题，简答 / 实操 3 题）；本章实验作为课后练习：实验 6-1 ★ 换源并安装工具、实验 6-2 ★ 为 AI 应用准备 Python 环境、实验 6-3 ☆ openEuler 上的 dnf 与 iSula
+    teacher: 批改作业和实验报告，在讨论区答疑
+    student: 完成练习，错题点“回看”复习对应小节
+    intent: 巩固知识，形成技能
+homework:
+- 简答题：小周说：“我在服务器上 `sudo pip install torch` 装了 PyTorch，方便大家都能用。”请指出这样做的问题，并给出正确的做法。
+- '简答题：运行 `sudo apt update` 后看到 `E: Malformed entry 1 in sources file /etc/apt/sources.list.d/ubuntu.sources (URI)`。说明这条报错的含义和处理办法。'
+- 实操题：在自己的 Ubuntu 中完成并写出命令：① 刷新软件索引；② 安装 `tree` 和 `nginx`；③ 查出 `/usr/bin/tree` 属于哪个包；④ 在 `~/demo` 下建虚拟环境 `venv` 并激活，装 `flask==3.1.2`，导出依赖清单到 `requirements.txt`；⑤ 退出虚拟环境，卸载 `tree`。
+- 实验报告：实验 6-1、实验 6-2、实验 6-3
+assessment: 课堂练习正确率、课后作业和实验报告计入平时成绩
+reflection: ''

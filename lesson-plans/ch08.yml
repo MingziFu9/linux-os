@@ -1,0 +1,137 @@
+# 第 8 章教案，由 make_lesson_plan.py draft 生成后人工修改。线上：课前按节自主学习（线上理论学时）+ 课后线上实验（实验学时）；线下面授讲重点难点、讲评实验。
+chapter: 8
+online: 4
+offline: 1
+methods:
+- 讲授法
+- 案例教学法
+- 演示法
+- 线上自主学习
+- 实验教学法
+objectives:
+  knowledge:
+  - 解释硬盘、分区、文件系统、挂载点之间的关系，读懂 `lsblk`、`df -h` 的输出
+  - 说出 LVM 物理卷、卷组、逻辑卷三层的关系，会用 `lvextend` 在线扩容
+  skill:
+  - 会用 `fdisk`、`mkfs.ext4`、`mount` 给服务器加一块数据盘，会写 `/etc/fstab` 让它开机自动挂载
+  - 会用 `df`、`du`、`find` 找出占空间的目录和文件，并安全地清理
+  - 会用 `uptime`、`top`、`free`、`vmstat`、`iostat` 判断系统变慢是因为 CPU、内存还是磁盘，解释 load average 和 available 的含义
+  - 会加 swap、配置日志轮转，读懂 `nvidia-smi` 的输出
+  quality:
+  - 养成改 fstab 等关键配置前先备份、改后先验证再重启的习惯
+  - 建立“先找原因再处理”的排查思路，不盲目删文件、乱重启
+key_points:
+- 硬盘、分区、文件系统与挂载
+- fdisk、mkfs、mount 与 fstab
+- LVM 三层与在线扩容
+- df、du、find 找出占空间的文件
+- 负载、CPU、内存、硬盘读写的监控与排查顺序
+difficulties:
+- point: 理解分区、文件系统和挂载的关系，写对 fstab
+  solution: 用分区与挂载动画演示设备接到目录树的过程；fstab 逐字段讲解，现场演示 findmnt --verify 发现错误
+- point: 根据监控指标判断瓶颈在 CPU、内存还是硬盘
+  solution: 用负载仪表盘动画调节参数观察指标变化，再按五步排查顺序分析 hog.sh 制造的现场
+process:
+- phase: 课前（线上）
+  steps:
+  - name: 自主学习
+    minutes: 20
+    content: 8.1 磁盘、分区与文件系统：硬盘在 Linux 里叫什么、文件系统、挂载
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令、操作交互动画，完成节后小测
+    intent: 说出硬盘、分区、文件系统和挂载的关系
+  - name: 自主学习
+    minutes: 45
+    content: 8.2 给服务器加一块数据盘：分区、格式化、挂载、开机自动挂载
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会给服务器加数据盘并开机自动挂载
+  - name: 自主学习
+    minutes: 30
+    content: 8.3 LVM：不停机扩容：为什么要 LVM、创建逻辑卷、在线扩容
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 理解 LVM 三层，会在线扩容
+  - name: 自主学习
+    minutes: 15
+    content: 8.4 谁占了我的硬盘：`df` 找哪块盘满了，`du` 找哪个目录大、`find` 找大文件、旧文件、安全地清理
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会找出占空间的目录和文件并安全清理
+  - name: 自主学习
+    minutes: 35
+    content: 8.5 系统监控：给服务器把脉：负载、CPU、内存、硬盘读写等
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令、操作交互动画，完成节后小测
+    intent: 会用监控命令判断系统负载和瓶颈
+  - name: 自主学习
+    minutes: 15
+    content: 8.6 系统调优入门：排查顺序、常见的优化
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会按顺序排查变慢原因，会加 swap 和日志轮转
+  - name: 自主学习
+    minutes: 5
+    content: 8.7 本章常见问题对照
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会对照表格排除磁盘和监控中的常见问题
+  - name: 自主学习
+    minutes: 15
+    content: 8.8 AI 与 Linux：用 `nvidia-smi` 看 GPU
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会读懂 nvidia-smi 的关键信息
+- phase: 课中（线下面授）
+  steps:
+  - name: 情景导入
+    minutes: 5
+    content: 情景导入：星火小组开始训练自己的模型了。小周每训练一轮就存一个检查点，一个 60 MB；调试时打开的详细日志忘了关，一天写几百 M……
+    teacher: 回顾情景，请学生说出线上学习中遇到的疑问
+    student: 结合情景提出问题，分享线上学习收获
+    intent: 联系工作场景，激发学习兴趣
+  - name: 重点讲解
+    minutes: 12
+    content: 8.2 给服务器加一块数据盘：分区、格式化、挂载、开机自动挂载
+    teacher: 精讲本节重点和难点，结合交互动画和现场命令演示，针对线上小测中的错误答疑
+    student: 跟着在终端里操作、回答提问，订正线上小测中的错误
+    intent: 会给服务器加数据盘并开机自动挂载
+  - name: 重点讲解
+    minutes: 12
+    content: 8.5 系统监控：给服务器把脉：负载、CPU、内存、硬盘读写等
+    teacher: 精讲本节重点和难点，结合交互动画和现场命令演示，针对线上小测中的错误答疑
+    student: 跟着在终端里操作、回答提问，订正线上小测中的错误
+    intent: 会用监控命令判断系统负载和瓶颈
+  - name: 课堂练习
+    minutes: 8
+    content: 课后练习中的单选、判断题（在线作答，共 17 题，选做）
+    teacher: 组织学生在网页上作答，讲评错误率高的题
+    student: 在线作答，查看解析
+    intent: 即时检验学习效果
+  - name: 实验讲评与答疑
+    minutes: 5
+    content: 讲评上一章实验报告中的共性问题，说明本章实验的关键步骤和注意事项
+    teacher: 展示典型实验结果和常见错误，布置本章实验
+    student: 对照讲评检查自己的实验，记录本章实验要点
+    intent: 衔接线上实验，减少实验中的卡顿
+  - name: 小结
+    minutes: 3
+    content: 用本章知识导图回顾要点，预告下一章
+    teacher: 带领学生梳理知识导图
+    student: 复述本章要点
+    intent: 形成知识结构
+- phase: 课后（线上）
+  steps:
+  - name: 课后巩固（课外）
+    minutes: 60
+    content: 完成本章课后练习（在线作答 17 题，简答 / 实操 3 题）；本章实验作为课后练习：实验 8-1 ★ 磁盘侦探、实验 8-2 ★ 挂载一块新磁盘、实验 8-3 ☆ 找出变慢的原因
+    teacher: 批改作业和实验报告，在讨论区答疑
+    student: 完成练习，错题点“回看”复习对应小节
+    intent: 巩固知识，形成技能
+homework:
+- 简答题：星火服务器报 `No space left on device`。请写出排查和处理的步骤（每一步写出命令）。
+- 简答题：用户反映服务器很卡。`uptime` 显示 4 核 CPU 的负载为 6.2，`top` 中 `us` 只有 3%，`wa` 为 45%，`vmstat` 中 `b` 列长期为 4。分析原因，并说明下一步该怎么做。
+- 实操题：在自己的 Ubuntu 中完成并写出命令：① 用文件模拟一块 1 GB 的硬盘并格式化为 ext4；② 挂载到 `/mnt/test`，并把挂载点交给自己；③ 在里面建一个文件，用 `df -h` 确认它在哪个设备上；④ 卸载后再挂载，确认文件还在；⑤ 查看当前系统的负载、内存可用量和根分区使用率。
+- 实验报告：实验 8-1、实验 8-2、实验 8-3
+assessment: 课堂练习正确率、课后作业和实验报告计入平时成绩
+reflection: ''

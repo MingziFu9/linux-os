@@ -1,0 +1,148 @@
+# 第 2 章教案，由 make_lesson_plan.py draft 生成后人工修改。线上：课前按节自主学习（线上理论学时）+ 课后线上实验（实验学时）；线下面授讲重点难点、讲评实验。
+chapter: 2
+online: 4
+offline: 1
+methods:
+- 讲授法
+- 案例教学法
+- 演示法
+- 线上自主学习
+- 实验教学法
+objectives:
+  knowledge:
+  - 说出命令行的优点，解释终端、Shell 和 bash 的关系
+  skill:
+  - 拆分一条命令中的命令名、选项和参数，读懂常见的三类报错
+  - 遇到不会的命令，会用 `--help`、`man`、`tldr`、`help` 自己查用法
+  - 说出 Linux 目录树中常用目录的作用，区分绝对路径和相对路径，用 `pwd`、`cd`、`ls` 在目录间移动和查看
+  - 会用 Tab 补全、命令历史和别名提高效率，解释 PATH 环境变量的作用
+  quality:
+  - 养成“不会就查”的自学习惯，学会阅读英文帮助和报错信息
+  - 体会命令行可记录、可重复的特点，形成规范操作的意识
+key_points:
+- 命令的格式：命令、选项、参数
+- 三类常见报错与四种帮助
+- 单一目录树、绝对路径与相对路径
+- pwd、cd、ls 与 ls -l 的七列
+- Tab 补全、别名、PATH
+difficulties:
+- point: 区分绝对路径和相对路径，理解 . 和 ..
+  solution: 用路径导航动画在目录树上走一走，再让学生口头说出从不同目录到同一文件的两种写法
+- point: 读懂 ls -l 的七列信息
+  solution: 投屏实际输出，逐列标注含义；权限一列只认位置，留到第 5 章详讲
+process:
+- phase: 课前（线上）
+  steps:
+  - name: 自主学习
+    minutes: 10
+    content: 2.1 为什么要用命令行：图形界面和命令行、终端、Shell 和 bash
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 说出服务器偏爱命令行的理由，分清终端、Shell 和 bash
+  - name: 自主学习
+    minutes: 10
+    content: 2.2 命令的格式：三部分、短选项和长选项、区分大小写，空格不能乱
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 写出“命令 选项 参数”的格式，分清长短选项
+  - name: 自主学习
+    minutes: 15
+    content: 2.3 看懂报错：命令找不到、文件或目录不存在、选项不对
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 看懂三类常见报错的含义
+  - name: 自主学习
+    minutes: 40
+    content: 2.4 不会就查：四种帮助：`--help`、`man`、`tldr`、`help` 和 `type`
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用四种帮助查命令用法
+  - name: 自主学习
+    minutes: 25
+    content: 2.5 Linux 的目录树：一切从根目录开始、家目录和 `~`、绝对路径和相对路径
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令、操作交互动画，完成节后小测
+    intent: 理解单一目录树，区分绝对路径和相对路径
+  - name: 自主学习
+    minutes: 30
+    content: 2.6 三个最常用的命令：pwd、cd、ls：`pwd`、`cd`、`ls`、读懂 `ls -l` 和隐藏文件
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 熟练使用 pwd、cd、ls，读懂 ls -l
+  - name: 自主学习
+    minutes: 20
+    content: 2.7 让命令行更顺手：Tab 补全、命令历史、常用快捷键、别名
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用 Tab 补全、命令历史、快捷键和别名
+  - name: 自主学习
+    minutes: 20
+    content: 2.8 环境变量与 PATH：什么是环境变量、PATH
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 理解环境变量和 PATH 的作用
+  - name: 自主学习
+    minutes: 5
+    content: 2.9 本章常见问题对照
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会对照表格排除命令行的常见错误
+  - name: 自主学习
+    minutes: 5
+    content: 2.10 AI 与 Linux：让 AI 帮你读命令
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会借助 AI 解读命令，并用手册核对
+- phase: 课中（线下面授）
+  steps:
+  - name: 情景导入
+    minutes: 5
+    content: 情景导入：第二天一早，老马在聊天群里给小许发来第一个任务：“服务器上的日志都在 /var/log 下面，你去看看有哪些文件，把文件……
+    teacher: 回顾情景，请学生说出线上学习中遇到的疑问
+    student: 结合情景提出问题，分享线上学习收获
+    intent: 联系工作场景，激发学习兴趣
+  - name: 重点讲解
+    minutes: 12
+    content: 2.5 Linux 的目录树：一切从根目录开始、家目录和 `~`、绝对路径和相对路径
+    teacher: 精讲本节重点和难点，结合交互动画和现场命令演示，针对线上小测中的错误答疑
+    student: 跟着在终端里操作、回答提问，订正线上小测中的错误
+    intent: 理解单一目录树，区分绝对路径和相对路径
+  - name: 重点讲解
+    minutes: 12
+    content: 2.6 三个最常用的命令：pwd、cd、ls：`pwd`、`cd`、`ls`、读懂 `ls -l` 和隐藏文件
+    teacher: 精讲本节重点和难点，结合交互动画和现场命令演示，针对线上小测中的错误答疑
+    student: 跟着在终端里操作、回答提问，订正线上小测中的错误
+    intent: 熟练使用 pwd、cd、ls，读懂 ls -l
+  - name: 课堂练习
+    minutes: 8
+    content: 课后练习中的单选、判断题（在线作答，共 17 题，选做）
+    teacher: 组织学生在网页上作答，讲评错误率高的题
+    student: 在线作答，查看解析
+    intent: 即时检验学习效果
+  - name: 实验讲评与答疑
+    minutes: 5
+    content: 讲评上一章实验报告中的共性问题，说明本章实验的关键步骤和注意事项
+    teacher: 展示典型实验结果和常见错误，布置本章实验
+    student: 对照讲评检查自己的实验，记录本章实验要点
+    intent: 衔接线上实验，减少实验中的卡顿
+  - name: 小结
+    minutes: 3
+    content: 用本章知识导图回顾要点，预告下一章
+    teacher: 带领学生梳理知识导图
+    student: 复述本章要点
+    intent: 形成知识结构
+- phase: 课后（线上）
+  steps:
+  - name: 课后巩固（课外）
+    minutes: 60
+    content: 完成本章课后练习（在线作答 17 题，简答 / 实操 3 题）；本章实验作为课后练习：实验 2-1 ★ 目录寻宝、实验 2-2 ★ 自己查帮助、实验 2-3 ☆ 打造顺手的命令行
+    teacher: 批改作业和实验报告，在讨论区答疑
+    student: 完成练习，错题点“回看”复习对应小节
+    intent: 巩固知识，形成技能
+homework:
+- 简答题：解释 `ls -l` 输出的这一行中每一列的含义：`-rw-r--r-- 1 root root 1.2K Nov  1 09:53 /etc/passwd`。
+- '简答题：同事写了一个小工具放在 `/opt/tools/bin/check`，你输入 `check` 时提示 `check: command not found`。请说明原因，并给出两种解决办法。'
+- 实操题：在自己的 Ubuntu 中完成：① 用绝对路径进入 `/usr/share/doc`，用 `pwd` 确认；② 用相对路径进入 `/usr/bin`；③ 用一条命令回到家目录；④ 用 `ls` 的选项查看家目录中的隐藏文件和它们的大小（易读格式）；⑤ 用 `cd -` 回到 `/usr/bin`。写出每一步的命令。
+- 实验报告：实验 2-1、实验 2-2、实验 2-3
+assessment: 课堂练习正确率、课后作业和实验报告计入平时成绩
+reflection: ''

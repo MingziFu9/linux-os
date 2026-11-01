@@ -1,0 +1,160 @@
+# 第 3 章教案，由 make_lesson_plan.py draft 生成后人工修改。线上：课前按节自主学习（线上理论学时）+ 课后线上实验（实验学时）；线下面授讲重点难点、讲评实验。
+chapter: 3
+online: 5
+offline: 1
+methods:
+- 讲授法
+- 案例教学法
+- 演示法
+- 线上自主学习
+- 实验教学法
+objectives:
+  knowledge:
+  - 说出 Linux 主要目录（`/etc`、`/var`、`/usr`、`/home`、`/tmp`、`/opt`、`/dev`、`/proc` 等）的用途，解释“一切皆文件”
+  skill:
+  - 会用 `mkdir`、`touch`、`cp`、`mv`、`rm` 新建、复制、移动、改名和删除文件与目录，并能安全地使用 `rm`
+  - 会用通配符 `*`、`?`、`[ ]` 一次处理一批文件
+  - 会用 `cat`、`less`、`head`、`tail`、`wc`、`file` 查看文件，会用 `find` 按名字、类型、大小、时间查找文件
+  - 比较硬链接和软链接，会用 `tar` 打包压缩和解压
+  quality:
+  - 养成“先 ls 看清再动手、重要文件先备份”的安全操作习惯
+  - 体会按规范整理目录对团队协作的意义
+key_points:
+- FHS 常用目录
+- mkdir、cp、mv、rm 与通配符
+- inode、硬链接与软链接
+- find 按条件查找
+- tar 打包、查看、解包
+difficulties:
+- point: rm 不可恢复，通配符可能匹配到意料之外的文件
+  solution: 先用 echo 或 ls 展示通配符展开的结果，再执行删除；演示 rm -i 的确认过程
+- point: 理解 inode 以及硬链接、软链接的区别
+  solution: 用链接动画演示删除原文件后两种链接的不同结果，配合 ls -i 和 stat 的实际输出
+process:
+- phase: 课前（线上）
+  steps:
+  - name: 自主学习
+    minutes: 20
+    content: 3.1 Linux 目录结构：目录结构标准 FHS、一切皆文件
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令、操作交互动画，完成节后小测
+    intent: 说出 FHS 规定的常用目录，理解一切皆文件
+  - name: 自主学习
+    minutes: 20
+    content: 3.2 新建与删除：`mkdir`、`touch`、`rmdir` 和 `rm`
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会新建和删除文件、目录，认识 rm 的风险
+  - name: 自主学习
+    minutes: 10
+    content: 3.3 复制与移动：`cp`、`mv`
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用 cp、mv 复制、移动和改名
+  - name: 自主学习
+    minutes: 15
+    content: 3.4 通配符：一次处理一批文件
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用通配符批量处理文件
+  - name: 自主学习
+    minutes: 15
+    content: 3.5 查看文件内容：`cat`、`head`、`tail`、`less`、`wc` 和 `file`
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用 cat、less、head、tail、wc、file 查看文件
+  - name: 自主学习
+    minutes: 30
+    content: 3.6 链接文件：文件名和 inode、硬链接和软链接、软链接的常见用途
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令、操作交互动画，完成节后小测
+    intent: 理解 inode，区分硬链接和软链接
+  - name: 自主学习
+    minutes: 20
+    content: 3.7 查找文件：`find`、`which`、`whereis`、`locate`
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用 find 按条件查找文件
+  - name: 自主学习
+    minutes: 40
+    content: 3.8 打包与压缩：打包和压缩是两件事、`tar` 的三个口诀、`gzip` 和 `zip`
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用 tar 打包压缩、查看和解包
+  - name: 自主学习
+    minutes: 5
+    content: 3.9 本章常见问题对照
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会对照表格排除文件操作中的常见错误
+  - name: 自主学习
+    minutes: 5
+    content: 3.10 AI 与 Linux：管好模型和数据集
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会管理模型和数据集占用的空间
+- phase: 课中（线下面授）
+  steps:
+  - name: 情景导入
+    minutes: 5
+    content: 情景导入：小许完成了老马的第一个任务。第二周，方组长把他拉进星火小组的服务器：“大家这段时间把代码、数据、模型、日志全扔在家目录里……
+    teacher: 回顾情景，请学生说出线上学习中遇到的疑问
+    student: 结合情景提出问题，分享线上学习收获
+    intent: 联系工作场景，激发学习兴趣
+  - name: 重点讲解
+    minutes: 12
+    content: 3.4 通配符：一次处理一批文件
+    teacher: 精讲本节重点和难点，结合交互动画和现场命令演示，针对线上小测中的错误答疑
+    student: 跟着在终端里操作、回答提问，订正线上小测中的错误
+    intent: 会用通配符批量处理文件
+  - name: 重点讲解
+    minutes: 12
+    content: 3.6 链接文件：文件名和 inode、硬链接和软链接、软链接的常见用途
+    teacher: 精讲本节重点和难点，结合交互动画和现场命令演示，针对线上小测中的错误答疑
+    student: 跟着在终端里操作、回答提问，订正线上小测中的错误
+    intent: 理解 inode，区分硬链接和软链接
+  - name: 课堂练习
+    minutes: 8
+    content: 课后练习中的单选、判断题（在线作答，共 17 题，选做）
+    teacher: 组织学生在网页上作答，讲评错误率高的题
+    student: 在线作答，查看解析
+    intent: 即时检验学习效果
+  - name: 实验讲评与答疑
+    minutes: 5
+    content: 讲评上一章实验报告中的共性问题，说明本章实验的关键步骤和注意事项
+    teacher: 展示典型实验结果和常见错误，布置本章实验
+    student: 对照讲评检查自己的实验，记录本章实验要点
+    intent: 衔接线上实验，减少实验中的卡顿
+  - name: 小结
+    minutes: 3
+    content: 用本章知识导图回顾要点，预告下一章
+    teacher: 带领学生梳理知识导图
+    student: 复述本章要点
+    intent: 形成知识结构
+- phase: 课后（线上）
+  steps:
+  - name: 线上实验
+    minutes: 23
+    content: 实验 3-1 ★ 整理项目目录
+    teacher: 在学习平台发布实验指导，在线答疑，批改实验报告
+    student: 按教材步骤完成实验，填写记录表，提交实验报告
+    intent: 动手完成实验关键步骤，把本章知识用到实际操作中
+  - name: 线上实验
+    minutes: 22
+    content: 实验 3-2 ★ 查找与打包
+    teacher: 在学习平台发布实验指导，在线答疑，批改实验报告
+    student: 按教材步骤完成实验，填写记录表，提交实验报告
+    intent: 动手完成实验关键步骤，把本章知识用到实际操作中
+  - name: 课后巩固（课外）
+    minutes: 60
+    content: 完成本章课后练习（在线作答 17 题，简答 / 实操 3 题），选做实验：实验 3-3
+    teacher: 批改作业和实验报告，在讨论区答疑
+    student: 完成练习，错题点“回看”复习对应小节
+    intent: 巩固知识，形成技能
+homework:
+- 简答题：用“标签和档案”的比喻，说明为什么删除原文件后硬链接仍能打开，而软链接不能。
+- 简答题：方组长要求每天备份星火小组的代码目录 `~/xinghuo/code`，备份文件名中要包含日期，并放到 `/tmp/backup` 目录。写出完成这项工作的命令，并说明怎样确认备份是完整的。
+- 实操题：在自己的 Ubuntu 中完成并写出命令：① 在家目录下建 `lianxi/` 三个目录；② 在 `lianxi/a` 中新建空文件 `1.txt`、`2.txt`、`3.log`；③ 用通配符把所有 `.txt` 文件复制到 `lianxi/b`；④ 在 `lianxi/c` 中建一个指向 `../a/3.log` 的软链接 `latest.log`；⑤ 把整个 `lianxi` 打包压缩为 `lianxi.tar.gz`，并查看包内容。
+- 实验报告：实验 3-1、实验 3-2、实验 3-3
+assessment: 课堂练习正确率、课后作业和实验报告计入平时成绩
+reflection: ''

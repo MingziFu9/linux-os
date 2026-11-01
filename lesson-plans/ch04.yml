@@ -1,0 +1,136 @@
+# 第 4 章教案，由 make_lesson_plan.py draft 生成后人工修改。线上：课前按节自主学习（线上理论学时）+ 课后线上实验（实验学时）；线下面授讲重点难点、讲评实验。
+chapter: 4
+online: 4
+offline: 1
+methods:
+- 讲授法
+- 案例教学法
+- 演示法
+- 线上自主学习
+- 实验教学法
+objectives:
+  knowledge:
+  - 解释标准输入、标准输出、标准错误，会用 `>`、`>>`、``、`2>&1` 和 `/dev/null`
+  - 读懂由 `^`、`$`、`.`、`*`、`[ ]` 组成的简单正则表达式
+  skill:
+  - 会用 `nano` 和 `vim` 打开、修改、保存配置文件，说出 vim 三种模式及切换方法
+  - 会用管道 `|` 把 `grep`、`sort`、`uniq`、`cut`、`tr`、`wc` 组合起来分析日志
+  - 会用 `sed` 做批量替换、会用 `awk` 取出指定的列
+  quality:
+  - 养成修改配置前先备份、改后用 diff 核对的习惯
+  - 体会“小工具组合解决大问题”的工程思想
+key_points:
+- vim 三种模式与常用按键
+- 标准输入、输出、错误与重定向
+- 管道与 grep、cut、sort、uniq
+- 常用正则表达式符号
+- sed 替换与 awk 取列
+difficulties:
+- point: vim 的模式切换，初学者常常“打不了字、退不出去”
+  solution: 用 vim 模式切换动画反复练习，线下课每人当堂完成一次“搜索、修改、保存退出”
+- point: 理解管道中数据的流动，写出统计 IP 的组合命令
+  solution: 用管道流水线动画逐段展示每个工位的输出，再让学生从一段开始逐步加长命令
+process:
+- phase: 课前（线上）
+  steps:
+  - name: 自主学习
+    minutes: 35
+    content: 4.1 文本编辑器：nano、vim 的三种模式、最常用的按键
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令、操作交互动画，完成节后小测
+    intent: 会用 nano 和 vim 修改配置文件
+  - name: 自主学习
+    minutes: 30
+    content: 4.2 输入输出重定向：三个数据通道、输出重定向、错误重定向、黑洞 `/dev/null` 和输入重定向 `<`
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 说出三个数据通道，会用输出、错误和输入重定向
+  - name: 自主学习
+    minutes: 5
+    content: 4.3 管道：命令的流水线
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 理解管道，会把命令串成流水线
+  - name: 自主学习
+    minutes: 45
+    content: 4.4 文本处理小工具：`grep`、`cut`、`sort` 和 `uniq`、`tr` 和 `wc`等
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令、操作交互动画，完成节后小测
+    intent: 会用 grep、cut、sort、uniq、tr、wc 分析日志
+  - name: 自主学习
+    minutes: 20
+    content: 4.5 正则表达式入门
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用常用正则符号筛选行
+  - name: 自主学习
+    minutes: 25
+    content: 4.6 sed 和 awk 初见：sed、awk
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用 sed 替换、用 awk 取列
+  - name: 自主学习
+    minutes: 10
+    content: 4.7 本章常见问题对照
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会对照表格排除文本处理中的常见错误
+  - name: 自主学习
+    minutes: 10
+    content: 4.8 AI 与 Linux：盯着模型训练日志
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会实时查看和抽取训练日志
+- phase: 课中（线下面授）
+  steps:
+  - name: 情景导入
+    minutes: 5
+    content: 情景导入：星期一下午，方组长在群里发了一张截图：情感分析网页在两点多的时候一直报“服务器内部错误”，好几个用户来反馈。“小许，查一……
+    teacher: 回顾情景，请学生说出线上学习中遇到的疑问
+    student: 结合情景提出问题，分享线上学习收获
+    intent: 联系工作场景，激发学习兴趣
+  - name: 重点讲解
+    minutes: 12
+    content: 4.1 文本编辑器：nano、vim 的三种模式、最常用的按键
+    teacher: 精讲本节重点和难点，结合交互动画和现场命令演示，针对线上小测中的错误答疑
+    student: 跟着在终端里操作、回答提问，订正线上小测中的错误
+    intent: 会用 nano 和 vim 修改配置文件
+  - name: 重点讲解
+    minutes: 12
+    content: 4.4 文本处理小工具：`grep`、`cut`、`sort` 和 `uniq`、`tr` 和 `wc`等
+    teacher: 精讲本节重点和难点，结合交互动画和现场命令演示，针对线上小测中的错误答疑
+    student: 跟着在终端里操作、回答提问，订正线上小测中的错误
+    intent: 会用 grep、cut、sort、uniq、tr、wc 分析日志
+  - name: 课堂练习
+    minutes: 8
+    content: 课后练习中的单选、判断题（在线作答，共 17 题，选做）
+    teacher: 组织学生在网页上作答，讲评错误率高的题
+    student: 在线作答，查看解析
+    intent: 即时检验学习效果
+  - name: 实验讲评与答疑
+    minutes: 5
+    content: 讲评上一章实验报告中的共性问题，说明本章实验的关键步骤和注意事项
+    teacher: 展示典型实验结果和常见错误，布置本章实验
+    student: 对照讲评检查自己的实验，记录本章实验要点
+    intent: 衔接线上实验，减少实验中的卡顿
+  - name: 小结
+    minutes: 3
+    content: 用本章知识导图回顾要点，预告下一章
+    teacher: 带领学生梳理知识导图
+    student: 复述本章要点
+    intent: 形成知识结构
+- phase: 课后（线上）
+  steps:
+  - name: 课后巩固（课外）
+    minutes: 60
+    content: 完成本章课后练习（在线作答 17 题，简答 / 实操 3 题）；本章实验作为课后练习：实验 4-1 ★ 用 vim 改配置文件、实验 4-2 ★ 日志侦探、实验 4-3 ☆ 用 sed 批量改写配置文件
+    teacher: 批改作业和实验报告，在讨论区答疑
+    student: 完成练习，错题点“回看”复习对应小节
+    intent: 巩固知识，形成技能
+homework:
+- '简答题：小许在 vim 里改完配置文件，输入 `:q` 后屏幕最下面显示 `E37: No write since last change (add ! to override)`。请解释这句话的意思，并说出两种处理办法和各自的结果。'
+- 简答题：写出命令：从 `access.log` 中统计各状态码（第 9 列）出现的次数，按次数从多到少排列。并说明管道中每个命令的作用。
+- 实操题：在自己的 Ubuntu 中用 `labs/ch04` 的数据完成并写出命令：① 统计 `train.log` 中含 `WARNING` 的行数；② 把 `app.conf` 中去掉注释和空行后的内容保存为 `app_clean.conf`；③ 用 `sed` 预览把 `app.conf` 中的 `INFO` 换成 `DEBUG` 的结果（不修改原文件）；④ 用 `awk` 取出 `train.log` 中每轮结束（含 `done`）的行的第 10 列。
+- 实验报告：实验 4-1、实验 4-2、实验 4-3
+assessment: 课堂练习正确率、课后作业和实验报告计入平时成绩
+reflection: ''

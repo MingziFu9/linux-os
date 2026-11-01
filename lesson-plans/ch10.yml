@@ -1,0 +1,168 @@
+# 第 10 章教案，由 make_lesson_plan.py draft 生成后人工修改。线上：课前按节自主学习（线上理论学时）+ 课后线上实验（实验学时）；线下面授讲重点难点、讲评实验。
+chapter: 10
+online: 5
+offline: 1
+methods:
+- 讲授法
+- 案例教学法
+- 演示法
+- 线上自主学习
+- 实验教学法
+objectives:
+  knowledge: []
+  skill:
+  - 会编写、运行 Shell 脚本，说出 `bash 脚本`、`./脚本`、`source 脚本` 三种运行方式的区别
+  - 会用变量、单双引号、`$( )`、`read`、位置参数（`$1`、`$#`、`$@`）和退出状态（`$?`）
+  - 会用 `[ ]` 做文件、数字、字符串测试，会写 `if`、`case` 判断和 `for`、`while` 循环
+  - 会定义和调用函数，会用 `set -e`、`||` 处理错误，会用 `bash -x`、`shellcheck` 找出脚本的问题
+  - 读懂别人写的脚本，能写出一段脚本的运行结果
+  - 会审查 AI 生成的脚本，找出其中的风险并改写
+  - 完成综合项目：用脚本在全新的服务器上一键部署星火 AI 应用，并写出上线文档
+  quality:
+  - 养成审查脚本、先试运行再执行的安全意识，不盲目运行 AI 生成的命令
+  - 体会自动化和文档化对团队交付的价值，形成规范的工程习惯
+key_points:
+- 变量、引号、位置参数与退出状态
+- 条件测试、if 与 case
+- for、while 与 while read
+- 函数、set -euo pipefail 与调试
+- 部署脚本的结构与幂等
+difficulties:
+- point: 条件测试的写法：方括号里侧的空格、变量加引号、数字与字符串比较
+  solution: 用常见错误表对照现场改错，配合 bash -x 观察变量的实际值
+- point: 读懂并改写一键部署脚本，理解幂等
+  solution: 用脚本单步执行器动画演示循环和判断；第二次运行部署脚本，观察每一步显示“跳过”
+process:
+- phase: 课前（线上）
+  steps:
+  - name: 自主学习
+    minutes: 10
+    content: 10.1 第一个脚本：写脚本、运行脚本、好脚本的样子
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会写和运行第一个脚本，说出好脚本的样子
+  - name: 自主学习
+    minutes: 25
+    content: 10.2 变量：定义和使用变量、命令替换和算术、三种引号、`read`等
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用变量、引号、命令替换、参数和退出状态
+  - name: 自主学习
+    minutes: 25
+    content: 10.3 条件判断：条件测试 `[ ]`、`if`、`case`
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会写条件测试、if 和 case
+  - name: 自主学习
+    minutes: 15
+    content: 10.4 循环：`for`、`while`、逐行读文件
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令、操作交互动画，完成节后小测
+    intent: 会用 for、while 和 while read
+  - name: 自主学习
+    minutes: 10
+    content: 10.5 函数与错误处理：函数、出错了怎么办
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会写函数，会用 set -euo pipefail
+  - name: 自主学习
+    minutes: 15
+    content: 10.6 调试脚本：`bash -x`、Windows 写的脚本运行出错、`shellcheck`、常见错误
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用 bash -x、shellcheck 调试，处理 CRLF
+  - name: 自主学习
+    minutes: 5
+    content: 10.7 读懂别人的脚本
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会读懂别人写的脚本
+  - name: 自主学习
+    minutes: 20
+    content: 10.8 实战：系统巡检脚本
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会写系统巡检脚本并定时运行
+  - name: 自主学习
+    minutes: 5
+    content: 10.9 本章常见问题对照
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会对照表格排除脚本中的常见错误
+  - name: 自主学习
+    minutes: 15
+    content: 10.10 AI 与 Linux：审查 AI 写的脚本
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会审查 AI 写的脚本
+  - name: 自主学习
+    minutes: 35
+    content: 10.11 综合项目：星火 AI 应用上线：上线清单、部署脚本的结构、在新服务器上一键部署、写上线文档
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用部署脚本把应用上线，写出上线文档
+- phase: 课中（线下面授）
+  steps:
+  - name: 情景导入
+    minutes: 5
+    content: 情景导入：上一章结束时，情感分析应用终于上线了。方组长很满意，接着又说：“下个月学院再给我们两台服务器，一台做测试，一台做备用。你……
+    teacher: 回顾情景，请学生说出线上学习中遇到的疑问
+    student: 结合情景提出问题，分享线上学习收获
+    intent: 联系工作场景，激发学习兴趣
+  - name: 重点讲解
+    minutes: 12
+    content: 10.3 条件判断：条件测试 `[ ]`、`if`、`case`
+    teacher: 精讲本节重点和难点，结合交互动画和现场命令演示，针对线上小测中的错误答疑
+    student: 跟着在终端里操作、回答提问，订正线上小测中的错误
+    intent: 会写条件测试、if 和 case
+  - name: 重点讲解
+    minutes: 12
+    content: 10.11 综合项目：星火 AI 应用上线：上线清单、部署脚本的结构、在新服务器上一键部署、写上线文档
+    teacher: 精讲本节重点和难点，结合交互动画和现场命令演示，针对线上小测中的错误答疑
+    student: 跟着在终端里操作、回答提问，订正线上小测中的错误
+    intent: 会用部署脚本把应用上线，写出上线文档
+  - name: 课堂练习
+    minutes: 8
+    content: 课后练习中的单选、判断题（在线作答，共 17 题，选做）
+    teacher: 组织学生在网页上作答，讲评错误率高的题
+    student: 在线作答，查看解析
+    intent: 即时检验学习效果
+  - name: 实验讲评与答疑
+    minutes: 5
+    content: 讲评上一章实验报告中的共性问题，说明本章实验的关键步骤和注意事项
+    teacher: 展示典型实验结果和常见错误，布置本章实验
+    student: 对照讲评检查自己的实验，记录本章实验要点
+    intent: 衔接线上实验，减少实验中的卡顿
+  - name: 小结
+    minutes: 3
+    content: 用本章知识导图回顾要点，预告下一章
+    teacher: 带领学生梳理知识导图
+    student: 复述本章要点
+    intent: 形成知识结构
+- phase: 课后（线上）
+  steps:
+  - name: 线上实验
+    minutes: 23
+    content: 实验 10-1 ★ 系统巡检脚本
+    teacher: 在学习平台发布实验指导，在线答疑，批改实验报告
+    student: 按教材步骤完成实验，填写记录表，提交实验报告
+    intent: 动手完成实验关键步骤，把本章知识用到实际操作中
+  - name: 线上实验
+    minutes: 22
+    content: 实验 10-2 ★ 综合项目：一键部署星火 AI 应用
+    teacher: 在学习平台发布实验指导，在线答疑，批改实验报告
+    student: 按教材步骤完成实验，填写记录表，提交实验报告
+    intent: 动手完成实验关键步骤，把本章知识用到实际操作中
+  - name: 课后巩固（课外）
+    minutes: 60
+    content: 完成本章课后练习（在线作答 17 题，简答 / 实操 3 题），选做实验：实验 10-3
+    teacher: 批改作业和实验报告，在讨论区答疑
+    student: 完成练习，错题点“回看”复习对应小节
+    intent: 巩固知识，形成技能
+homework:
+- 简答题：写出下面脚本的输出（假设 `/etc` 存在，`/nodir` 不存在）：
+- 简答题：下面的脚本想“进入临时目录，清空里面的文件”，请指出至少三个问题，并写出改进后的脚本。
+- 实操题：编写脚本 `svc_check.sh`：接受任意多个服务名作为参数（如 `bash svc_check.sh ssh nginx cron`），逐个检查是否在运行，输出“服务名：运行中”或“服务名：未运行”；没有给参数时输出用法并以状态 1 退出；最后输出未运行的服务个数，有未运行的服务时以状态 1 退出。
+- 实验报告：实验 10-1、实验 10-2、实验 10-3
+assessment: 课堂练习正确率、课后作业和实验报告计入平时成绩
+reflection: ''

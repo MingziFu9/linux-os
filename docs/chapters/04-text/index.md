@@ -844,7 +844,7 @@ mindmap
       sort -n -r uniq -c
       tr wc
     正则表达式
-      ^ $ . * []
+      re1["^ $ . * [ ]"]
       .* 与 \.
     sed 和 awk
       s/旧/新/g

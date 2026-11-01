@@ -1,0 +1,160 @@
+# 第 5 章教案，由 make_lesson_plan.py draft 生成后人工修改。线上：课前按节自主学习（线上理论学时）+ 课后线上实验（实验学时）；线下面授讲重点难点、讲评实验。
+chapter: 5
+online: 5
+offline: 1
+methods:
+- 讲授法
+- 案例教学法
+- 演示法
+- 线上自主学习
+- 实验教学法
+objectives:
+  knowledge:
+  - 解释为什么 Linux 要区分 root 和普通用户，说出 UID、GID、主组和附加组的含义
+  - 读懂 `/etc/passwd`、`/etc/shadow`、`/etc/group` 每一列的意思
+  skill:
+  - 会用 `useradd`、`passwd`、`usermod`、`userdel`、`groupadd`、`su` 管理用户和组
+  - 读懂 `ls -l` 中的 `rwxr-xr-x`，说出 r、w、x 对文件和目录的不同含义，会用 `chmod`（字母法和数字法）、`chown`、`chgrp` 修改权限
+  - 正确使用 `sudo`，解释 umask 和 SUID、SGID、粘滞位的作用，养成安全的权限习惯
+  quality:
+  - 树立最小权限和账号安全意识，不滥用 root 和 chmod 777
+  - 养成为团队成员分账号、按组授权的规范做法
+key_points:
+- passwd、shadow、group 三个文件
+- useradd、passwd、usermod 管理用户和组
+- 权限字符串与权限判断顺序
+- chmod 字母法、数字法与 chown
+- sudo、umask 与 SGID 共享目录
+difficulties:
+- point: 系统判断权限的顺序：找到第一个符合的身份就只看那一组
+  solution: 用“谁能打开这个文件”动画出题，让学生先判断再验证；用 ----rwxrwx 的反例说明“只看那一组”
+- point: 同样的 r、w、x 对文件和目录含义不同
+  solution: 现场演示目录只有 r 没有 x、目录没有 w 时删除文件失败，对照表格总结
+process:
+- phase: 课前（线上）
+  steps:
+  - name: 自主学习
+    minutes: 10
+    content: 5.1 为什么要多用户
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 说出多用户的意义和三类账号
+  - name: 自主学习
+    minutes: 25
+    content: 5.2 用户和组的配置文件：`/etc/passwd`、`/etc/shadow`、`/etc/group`
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 读懂 passwd、shadow、group 三个配置文件
+  - name: 自主学习
+    minutes: 35
+    content: 5.3 管理用户和组：创建用户和组、设置密码、切换用户、修改和删除
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会创建、修改、删除用户和组
+  - name: 自主学习
+    minutes: 20
+    content: 5.4 文件权限：读懂 `rwxr-xr-x`、r、w、x 对文件和目录的含义、系统怎样判断你有没有权限
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令、操作交互动画，完成节后小测
+    intent: 读懂权限字符串，判断谁能做什么
+  - name: 自主学习
+    minutes: 30
+    content: 5.5 修改权限：`chmod` 字母法、`chmod` 数字法、`chown` 和 `chgrp`
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令、操作交互动画，完成节后小测
+    intent: 会用 chmod 两种写法和 chown 修改权限
+  - name: 自主学习
+    minutes: 15
+    content: 5.6 sudo：临时借用管理员权限：sudo 是怎样工作的、sudo 的好习惯
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 说出 sudo 的工作方式和使用习惯
+  - name: 自主学习
+    minutes: 20
+    content: 5.7 默认权限与特殊权限：umask、SUID、SGID 和粘滞位
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 理解 umask 和三种特殊权限
+  - name: 自主学习
+    minutes: 10
+    content: 5.8 安全习惯
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 说出服务器账号的安全习惯
+  - name: 自主学习
+    minutes: 10
+    content: 5.9 本章常见问题对照
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会对照表格排除权限问题
+  - name: 自主学习
+    minutes: 5
+    content: 5.10 AI 与 Linux：多人共用一台 GPU 服务器
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会为多人共用的 GPU 服务器设计账号和目录
+- phase: 课中（线下面授）
+  steps:
+  - name: 情景导入
+    minutes: 5
+    content: 情景导入：星火小组新来了三位同学：负责数据标注的小李、负责算法的小周、负责网页的小陈。方组长对小许说：“给他们三个在服务器上开账号……
+    teacher: 回顾情景，请学生说出线上学习中遇到的疑问
+    student: 结合情景提出问题，分享线上学习收获
+    intent: 联系工作场景，激发学习兴趣
+  - name: 重点讲解
+    minutes: 12
+    content: 5.4 文件权限：读懂 `rwxr-xr-x`、r、w、x 对文件和目录的含义、系统怎样判断你有没有权限
+    teacher: 精讲本节重点和难点，结合交互动画和现场命令演示，针对线上小测中的错误答疑
+    student: 跟着在终端里操作、回答提问，订正线上小测中的错误
+    intent: 读懂权限字符串，判断谁能做什么
+  - name: 重点讲解
+    minutes: 12
+    content: 5.5 修改权限：`chmod` 字母法、`chmod` 数字法、`chown` 和 `chgrp`
+    teacher: 精讲本节重点和难点，结合交互动画和现场命令演示，针对线上小测中的错误答疑
+    student: 跟着在终端里操作、回答提问，订正线上小测中的错误
+    intent: 会用 chmod 两种写法和 chown 修改权限
+  - name: 课堂练习
+    minutes: 8
+    content: 课后练习中的单选、判断题（在线作答，共 17 题，选做）
+    teacher: 组织学生在网页上作答，讲评错误率高的题
+    student: 在线作答，查看解析
+    intent: 即时检验学习效果
+  - name: 实验讲评与答疑
+    minutes: 5
+    content: 讲评上一章实验报告中的共性问题，说明本章实验的关键步骤和注意事项
+    teacher: 展示典型实验结果和常见错误，布置本章实验
+    student: 对照讲评检查自己的实验，记录本章实验要点
+    intent: 衔接线上实验，减少实验中的卡顿
+  - name: 小结
+    minutes: 3
+    content: 用本章知识导图回顾要点，预告下一章
+    teacher: 带领学生梳理知识导图
+    student: 复述本章要点
+    intent: 形成知识结构
+- phase: 课后（线上）
+  steps:
+  - name: 线上实验
+    minutes: 23
+    content: 实验 5-1 ★ 给组员开账号
+    teacher: 在学习平台发布实验指导，在线答疑，批改实验报告
+    student: 按教材步骤完成实验，填写记录表，提交实验报告
+    intent: 动手完成实验关键步骤，把本章知识用到实际操作中
+  - name: 线上实验
+    minutes: 22
+    content: 实验 5-2 ★ 共享目录与权限
+    teacher: 在学习平台发布实验指导，在线答疑，批改实验报告
+    student: 按教材步骤完成实验，填写记录表，提交实验报告
+    intent: 动手完成实验关键步骤，把本章知识用到实际操作中
+  - name: 课后巩固（课外）
+    minutes: 60
+    content: 完成本章课后练习（在线作答 17 题，简答 / 实操 3 题），选做实验：实验 5-3
+    teacher: 批改作业和实验报告，在讨论区答疑
+    student: 完成练习，错题点“回看”复习对应小节
+    intent: 巩固知识，形成技能
+homework:
+- 简答题：文件 `report.md` 的 `ls -l` 显示为 `-rw-r----- 1 xiaoli ai-team 120 Nov 1 13:22 report.md`。请分别说明 xiaoli、ai-team 组的成员 xiaozhou、不在该组的 laoma 对这个文件能做什么（假设他们都能进入文件所在的目录）。
+- 简答题：写出完成下列任务的命令：建一个 `/srv/proj` 目录，属组为 `ai-team`，组内成员都能在里面新建和修改文件，新文件自动属于 `ai-team`，其他人只能查看。
+- 实操题：在自己的 Ubuntu 中完成并写出命令：① 新建用户 `stu01`，要有家目录、使用 bash；② 设置密码并要求首次登录修改；③ 在 `stu01` 的家目录里建 `notes.txt`，属主改为 `stu01`，权限设为只有属主能读写；④ 用 `ls -l` 验证；⑤ 删除用户 `stu01` 及其家目录。
+- 实验报告：实验 5-1、实验 5-2、实验 5-3
+assessment: 课堂练习正确率、课后作业和实验报告计入平时成绩
+reflection: ''

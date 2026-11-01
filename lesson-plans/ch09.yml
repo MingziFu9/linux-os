@@ -1,0 +1,171 @@
+# 第 9 章教案，由 make_lesson_plan.py draft 生成后人工修改。线上：课前按节自主学习（线上理论学时）+ 课后线上实验（实验学时）；线下面授讲重点难点、讲评实验。
+chapter: 9
+online: 5
+offline: 1
+methods:
+- 讲授法
+- 案例教学法
+- 演示法
+- 线上自主学习
+- 实验教学法
+objectives:
+  knowledge:
+  - 说出 IP 地址、网关、DNS、端口的作用，读懂 `ip addr`、`ip route`、`ss -tlnp` 的输出
+  - 会用 `ssh` 远程登录，解释首次连接时指纹提示的含义；会配置密钥登录，关闭密码登录和 root 远程登录
+  skill:
+  - 会用 `ping`、`resolvectl`、`curl` 按“本机、网关、DNS、服务”的顺序排查网络问题
+  - 会用 `hostnamectl` 改主机名，会编辑 `/etc/hosts`，会写 netplan 配置文件设置固定 IP
+  - 会用 `scp`、`rsync` 在电脑和服务器之间传文件
+  - 会用 ufw 放行、拒绝、删除规则，解释规则从上往下匹配的原理；会查看登录记录
+  - 会配置 Nginx 反向代理，让浏览器通过 80 端口访问 Python 应用
+  quality:
+  - 树立网络安全意识：只开需要的端口，用密钥登录，保管好私钥
+  - 养成远程改配置时保留后路（netplan try、保留旧窗口）的谨慎习惯
+key_points:
+- IP、网关、DNS、端口与分层排查
+- ss 查看监听端口
+- SSH 密钥登录与关闭密码登录
+- ufw 防火墙与规则顺序
+- Nginx 反向代理
+difficulties:
+- point: 理解 SSH 密钥登录的原理，区分公钥和私钥
+  solution: 用 SSH 密钥登录动画演示“锁和钥匙”，强调私钥不离开自己的电脑
+- point: 按层次排查“连不上”的问题，读懂 Connection refused 和 timed out
+  solution: 按本机、网关、DNS、服务四层现场演示，对比两种报错的出现速度和原因
+process:
+- phase: 课前（线上）
+  steps:
+  - name: 自主学习
+    minutes: 15
+    content: 9.1 网络基础：门牌号、大门和电话簿：四个概念、`ip addr`、`ip route`
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 说出 IP、网关、DNS、端口的作用
+  - name: 自主学习
+    minutes: 15
+    content: 9.2 测试网络：一层一层往外查：`ping`、DNS、`curl`
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会按层次排查网络问题
+  - name: 自主学习
+    minutes: 10
+    content: 9.3 谁在占用哪个端口：`ss`
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用 ss 查看监听的端口
+  - name: 自主学习
+    minutes: 25
+    content: 9.4 配置网络：主机名、`/etc/hosts`、固定 IP
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会改主机名、编辑 hosts、配置固定 IP
+  - name: 自主学习
+    minutes: 35
+    content: 9.5 远程登录：SSH：第一次登录、密钥登录、给服务器起个简称、关闭密码登录和 root 远程登录
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令、操作交互动画，完成节后小测
+    intent: 会用 SSH 密钥登录，关闭密码登录
+  - name: 自主学习
+    minutes: 10
+    content: 9.6 传文件：`scp` 和 `rsync`：`scp`、`rsync`
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用 scp、rsync 传文件
+  - name: 自主学习
+    minutes: 25
+    content: 9.7 防火墙：只开需要的门：ufw 入门、试一试、规则的顺序
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令、操作交互动画，完成节后小测
+    intent: 会配置 ufw，理解规则顺序
+  - name: 自主学习
+    minutes: 10
+    content: 9.8 安全基础：谁登录过服务器、再加几道锁
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会查看登录记录，说出服务器安全要点
+  - name: 自主学习
+    minutes: 25
+    content: 9.9 用 Nginx 发布 AI 应用：为什么要“反向代理”、写配置文件、启用并测试、两种常见错误
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会配置 Nginx 反向代理发布应用
+  - name: 自主学习
+    minutes: 5
+    content: 9.10 本章常见问题对照
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会对照表格排除网络和远程登录问题
+  - name: 自主学习
+    minutes: 5
+    content: 9.11 AI 与 Linux：用 SSH 端口转发打开服务器上的 Jupyter
+    teacher: 在学习平台发布本节学习任务和思考题，在线答疑
+    student: 阅读网页教材、观看课件，在 Ubuntu 中跟着运行命令，完成节后小测
+    intent: 会用 SSH 端口转发访问服务器上的 Jupyter
+- phase: 课中（线下面授）
+  steps:
+  - name: 情景导入
+    minutes: 5
+    content: '情景导入：星火小组的服务器一直是在机房里“对着屏幕”操作的。这周学校网络中心发来通知：
+
+
+      > 服务器内网地址固定为 10.0.2.……'
+    teacher: 回顾情景，请学生说出线上学习中遇到的疑问
+    student: 结合情景提出问题，分享线上学习收获
+    intent: 联系工作场景，激发学习兴趣
+  - name: 重点讲解
+    minutes: 12
+    content: 9.5 远程登录：SSH：第一次登录、密钥登录、给服务器起个简称、关闭密码登录和 root 远程登录
+    teacher: 精讲本节重点和难点，结合交互动画和现场命令演示，针对线上小测中的错误答疑
+    student: 跟着在终端里操作、回答提问，订正线上小测中的错误
+    intent: 会用 SSH 密钥登录，关闭密码登录
+  - name: 重点讲解
+    minutes: 12
+    content: 9.7 防火墙：只开需要的门：ufw 入门、试一试、规则的顺序
+    teacher: 精讲本节重点和难点，结合交互动画和现场命令演示，针对线上小测中的错误答疑
+    student: 跟着在终端里操作、回答提问，订正线上小测中的错误
+    intent: 会配置 ufw，理解规则顺序
+  - name: 课堂练习
+    minutes: 8
+    content: 课后练习中的单选、判断题（在线作答，共 17 题，选做）
+    teacher: 组织学生在网页上作答，讲评错误率高的题
+    student: 在线作答，查看解析
+    intent: 即时检验学习效果
+  - name: 实验讲评与答疑
+    minutes: 5
+    content: 讲评上一章实验报告中的共性问题，说明本章实验的关键步骤和注意事项
+    teacher: 展示典型实验结果和常见错误，布置本章实验
+    student: 对照讲评检查自己的实验，记录本章实验要点
+    intent: 衔接线上实验，减少实验中的卡顿
+  - name: 小结
+    minutes: 3
+    content: 用本章知识导图回顾要点，预告下一章
+    teacher: 带领学生梳理知识导图
+    student: 复述本章要点
+    intent: 形成知识结构
+- phase: 课后（线上）
+  steps:
+  - name: 线上实验
+    minutes: 23
+    content: 实验 9-1 ★ 配网络、查端口
+    teacher: 在学习平台发布实验指导，在线答疑，批改实验报告
+    student: 按教材步骤完成实验，填写记录表，提交实验报告
+    intent: 动手完成实验关键步骤，把本章知识用到实际操作中
+  - name: 线上实验
+    minutes: 22
+    content: 实验 9-2 ★ 安全的远程登录
+    teacher: 在学习平台发布实验指导，在线答疑，批改实验报告
+    student: 按教材步骤完成实验，填写记录表，提交实验报告
+    intent: 动手完成实验关键步骤，把本章知识用到实际操作中
+  - name: 课后巩固（课外）
+    minutes: 60
+    content: 完成本章课后练习（在线作答 17 题，简答 / 实操 3 题），选做实验：实验 9-3
+    teacher: 批改作业和实验报告，在讨论区答疑
+    student: 完成练习，错题点“回看”复习对应小节
+    intent: 巩固知识，形成技能
+homework:
+- 简答题：小周说：“我在服务器上用 `python3 -m http.server 8001` 开了服务，`ss` 也显示在监听，可宿舍的同学就是打不开。”请分析可能的原因，并写出排查和解决的命令。
+- 简答题：请写出把一台新服务器从“密码登录”改为“只允许密钥登录”的完整步骤（每步写出命令或要修改的配置），并说明怎样避免把自己锁在门外。
+- 实操题：在自己的 Ubuntu 中完成并写出命令：① 查看本机的 IP 地址、默认网关和 DNS 服务器；② 查出 `www.ubuntu.com` 对应的一个 IP 地址；③ 列出所有正在监听的 TCP 端口及进程，找出 SSH 服务的端口；④ 在 `/etc/hosts` 中添加 `127.0.0.1 xinghuo.test`，并用 `ping` 验证；⑤ 用 ufw 放行 SSH 和 80 端口后启用防火墙，并以带编号的形式查看规则。
+- 实验报告：实验 9-1、实验 9-2、实验 9-3
+assessment: 课堂练习正确率、课后作业和实验报告计入平时成绩
+reflection: ''
