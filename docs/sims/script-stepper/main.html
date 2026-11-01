@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>脚本单步执行器</title>
+<link rel="stylesheet" href="../common/sim.css">
+<style>
+.code { font-family:Consolas,"JetBrains Mono",monospace; font-size:13px; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+.ln { display:grid; grid-template-columns:2.4em 1fr; white-space:pre; padding:1px 0; transition:background .2s; }
+.ln .n { color:#90a4ae; text-align:right; padding-right:8px; user-select:none; }
+.ln.cur { background:#fff3e0; box-shadow:inset 3px 0 0 var(--warn); }
+.ln.done { color:#546e7a; }
+.term { background:#1e1e1e; color:#e0e0e0; font-family:Consolas,monospace; font-size:12.5px; padding:8px; border-radius:6px; white-space:pre-wrap; min-height:110px; }
+.term .x { color:#90caf9; }
+.vars td:first-child { font-family:Consolas,monospace; }
+.vars td.chg { background:#fff8e1; font-weight:bold; }
+.note { font-size:13.5px; color:var(--ink); min-height:3em; }
+.xt { font-family:Consolas,monospace; font-size:12px; color:#1565c0; }
+</style>
+</head>
+<body>
+<h1>脚本单步执行器：一行一行看脚本怎么跑</h1>
+<div class="sub">选一个小脚本，点“下一步”，橙色高亮的是正要执行的行。右边能看到变量怎样变化、终端输出了什么，以及 <code>bash -x</code> 会打印的那一行（来自编者在 Ubuntu 24.04 上的实测）。</div>
+<div class="row" id="pick"></div>
+<div class="grid2">
+  <div class="box"><h2>脚本</h2><div class="code" id="code"></div>
+    <div class="row" style="margin-top:8px"><button id="reset">从头开始</button><button id="prev">上一步</button><button class="main" id="next">下一步</button><button id="run">一直运行到结束</button><span class="note" id="cnt"></span></div>
+  </div>
+  <div class="box"><h2>变量</h2><table class="t vars" id="vars"></table>
+    <h2 style="margin-top:10px">这一步</h2><div class="note" id="note"></div><div class="xt" id="xt"></div>
+    <h2 style="margin-top:10px">终端输出</h2><div class="term" id="term"></div>
+  </div>
+</div>
+<script>
+(function () {
+// 每个脚本：src 源码行；steps：l 行号（从 1 开始），v 执行后变量，o 输出，n 说明，x bash -x 的输出
+var S = {
+  s1: { name: "变量与 if", src: [
+    'name="小许"', 'count=3', 'count=$((count + 1))', 'echo "$name 今天检查了 $count 次"', 'if [ $count -ge 4 ]; then', '    echo "检查够多了，休息一下"', 'else', '    echo "还要继续检查"', 'fi'],
+    steps: [
+      { l: 1, v: { name: "小许" }, n: "给变量 name 赋值。等号两边不能有空格。", x: "+ name=小许" },
+      { l: 2, v: { name: "小许", count: "3" }, n: "变量 count 的值是 3（在 Shell 里它其实是字符串“3”）。", x: "+ count=3" },
+      { l: 3, v: { name: "小许", count: "4" }, n: "$(( )) 做整数运算：先取出 count 的值 3，加 1 得 4，再赋给 count。", x: "+ count=4" },
+      { l: 4, v: { name: "小许", count: "4" }, o: "小许 今天检查了 4 次", n: "双引号里的 $name、$count 被替换成变量的值，然后 echo 输出。", x: "+ echo '小许 今天检查了 4 次'" },
+      { l: 5, v: { name: "小许", count: "4" }, n: "执行测试 [ 4 -ge 4 ]：4 大于或等于 4，成立（退出状态 0），所以执行 then 后面的部分。", x: "+ '[' 4 -ge 4 ']'" },
+      { l: 6, v: { name: "小许", count: "4" }, o: "检查够多了，休息一下", n: "条件成立，执行这一行；else 部分会被跳过。", x: "+ echo 检查够多了，休息一下" },
+      { l: 9, v: { name: "小许", count: "4" }, n: "fi 表示 if 结束，脚本运行完毕。试着把第 2 行改成 count=2 想一想：会输出什么？" }
+    ]},
+  s2: { name: "for 循环累加", src: [
+    'total=0', 'for n in 3 5 2; do', '    total=$((total + n))', '    echo "加上 $n，现在是 $total"', 'done', 'echo "合计：$total"'],
+    steps: [
+      { l: 1, v: { total: "0" }, n: "total 先设为 0，用来累加。", x: "+ total=0" },
+      { l: 2, v: { total: "0", n: "3" }, n: "for 从列表“3 5 2”里取出第 1 个值，放进变量 n。", x: "+ for n in 3 5 2" },
+      { l: 3, v: { total: "3", n: "3" }, n: "0 + 3 = 3。", x: "+ total=3" },
+      { l: 4, v: { total: "3", n: "3" }, o: "加上 3，现在是 3", x: "+ echo '加上 3，现在是 3'" },
+      { l: 2, v: { total: "3", n: "5" }, n: "遇到 done 回到 for，取出第 2 个值 5。", x: "+ for n in 3 5 2" },
+      { l: 3, v: { total: "8", n: "5" }, n: "3 + 5 = 8。", x: "+ total=8" },
+      { l: 4, v: { total: "8", n: "5" }, o: "加上 5，现在是 8", x: "+ echo '加上 5，现在是 8'" },
+      { l: 2, v: { total: "8", n: "2" }, n: "取出第 3 个值 2。", x: "+ for n in 3 5 2" },
+      { l: 3, v: { total: "10", n: "2" }, n: "8 + 2 = 10。", x: "+ total=10" },
+      { l: 4, v: { total: "10", n: "2" }, o: "加上 2，现在是 10", x: "+ echo '加上 2，现在是 10'" },
+      { l: 5, v: { total: "10", n: "2" }, n: "列表里的值都用完了，循环结束，跳到 done 的下一行。注意 n 还保留着最后一次的值。" },
+      { l: 6, v: { total: "10", n: "2" }, o: "合计：10", n: "循环体一共执行了 3 次。", x: "+ echo 合计：10" }
+    ]},
+  s3: { name: "while 与 case", src: [
+    'i=1', 'while [ $i -le 3 ]; do', '    case $i in', '        1) echo "第 1 步：备份" ;;', '        2) echo "第 2 步：部署" ;;', '        *) echo "第 $i 步：巡检" ;;', '    esac', '    i=$((i + 1))', 'done', 'echo "全部完成"'],
+    steps: [
+      { l: 1, v: { i: "1" }, x: "+ i=1", n: "计数器 i 从 1 开始。" },
+      { l: 2, v: { i: "1" }, n: "while 先检查条件 [ 1 -le 3 ]：1 ≤ 3 成立，进入循环。", x: "+ '[' 1 -le 3 ']'" },
+      { l: 3, v: { i: "1" }, n: "case 拿 i 的值 1 从上往下和各个模式比较。", x: "+ case $i in" },
+      { l: 4, v: { i: "1" }, o: "第 1 步：备份", n: "对上了模式 1)，执行这一行，;; 表示这个分支结束，跳到 esac。", x: "+ echo '第 1 步：备份'" },
+      { l: 8, v: { i: "2" }, n: "i 加 1。如果忘了写这一行，i 永远是 1，循环就停不下来（死循环，按 Ctrl+C 结束）。", x: "+ i=2" },
+      { l: 2, v: { i: "2" }, n: "回到 while 再检查：2 ≤ 3 成立。", x: "+ '[' 2 -le 3 ']'" },
+      { l: 3, v: { i: "2" }, x: "+ case $i in" },
+      { l: 5, v: { i: "2" }, o: "第 2 步：部署", n: "对上了模式 2)。", x: "+ echo '第 2 步：部署'" },
+      { l: 8, v: { i: "3" }, x: "+ i=3" },
+      { l: 2, v: { i: "3" }, n: "3 ≤ 3 成立。", x: "+ '[' 3 -le 3 ']'" },
+      { l: 3, v: { i: "3" }, x: "+ case $i in" },
+      { l: 6, v: { i: "3" }, o: "第 3 步：巡检", n: "1) 和 2) 都没对上，* 能匹配任何值，相当于“其他情况”。", x: "+ echo '第 3 步：巡检'" },
+      { l: 8, v: { i: "4" }, x: "+ i=4" },
+      { l: 2, v: { i: "4" }, n: "4 ≤ 3 不成立，退出循环，跳到 done 的下一行。", x: "+ '[' 4 -le 3 ']'" },
+      { l: 10, v: { i: "4" }, o: "全部完成", x: "+ echo 全部完成" }
+    ]},
+  s4: { name: "函数", src: [
+    'check() {', '    if [ -d "$1" ]; then', '        echo "$1 存在"', '    else', '        echo "$1 不存在"', '    fi', '}', 'check /etc', 'check /nodir', 'echo "检查结束"'],
+    steps: [
+      { l: 1, v: {}, n: "第 1～7 行只是“定义”函数 check，告诉 Shell 它要做什么，这时并不执行里面的命令（bash -x 也不显示）。" },
+      { l: 8, v: { "$1（函数内）": "/etc" }, n: "调用函数 check，并给它一个参数 /etc。在函数里面，$1 就是这个参数。", x: "+ check /etc" },
+      { l: 2, v: { "$1（函数内）": "/etc" }, n: "[ -d /etc ]：/etc 是目录，成立。", x: "+ '[' -d /etc ']'" },
+      { l: 3, v: { "$1（函数内）": "/etc" }, o: "/etc 存在", x: "+ echo '/etc 存在'" },
+      { l: 9, v: { "$1（函数内）": "/nodir" }, n: "第一次调用结束，回到调用处继续。第二次调用，这次 $1 是 /nodir。同一段代码可以反复使用，这就是函数的好处。", x: "+ check /nodir" },
+      { l: 2, v: { "$1（函数内）": "/nodir" }, n: "[ -d /nodir ]：没有这个目录，不成立，执行 else 部分。", x: "+ '[' -d /nodir ']'" },
+      { l: 5, v: { "$1（函数内）": "/nodir" }, o: "/nodir 不存在", x: "+ echo '/nodir 不存在'" },
+      { l: 10, v: {}, o: "检查结束", n: "函数调用都结束了，执行最后一行。", x: "+ echo 检查结束" }
+    ]}
+};
+var cur = "s1", i = -1;
+function $(id) { return document.getElementById(id); }
+var pick = $("pick");
+Object.keys(S).forEach(function (k) {
+  var b = document.createElement("button"); b.id = "p-" + k; b.textContent = S[k].name;
+  b.onclick = function () { cur = k; i = -1; draw(); }; pick.appendChild(b);
+});
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+function draw() {
+  Object.keys(S).forEach(function (k) { $("p-" + k).className = k === cur ? "on" : ""; });
+  var sc = S[cur], st = i >= 0 ? sc.steps[i] : null;
+  var h = "";
+  sc.src.forEach(function (line, j) {
+    var cls = st && st.l === j + 1 ? " cur" : "";
+    if (st && cur === "s4" && i === 0 && j < 7) cls = " cur";
+    h += "<div class='ln" + cls + "'><span class='n'>" + (j + 1) + "</span><span>" + esc(line) + "</span></div>";
+  });
+  $("code").innerHTML = h;
+  var prev = i > 0 ? sc.steps[i - 1].v : {};
+  var v = st ? st.v : {}, keys = Object.keys(v), vh = "<tr><th>变量</th><th>值</th></tr>";
+  if (!keys.length) vh += "<tr><td colspan='2' style='color:#90a4ae'>（还没有变量）</td></tr>";
+  keys.forEach(function (k) { vh += "<tr><td>" + esc(k) + "</td><td class='" + (prev[k] !== v[k] ? "chg" : "") + "'>" + esc(v[k]) + "</td></tr>"; });
+  $("vars").innerHTML = vh;
+  $("note").textContent = st ? (st.n || "") : "点“下一步”开始执行第一行。";
+  $("xt").textContent = st && st.x ? "bash -x 显示：" + st.x : "";
+  var out = [];
+  for (var j = 0; j <= i; j++) if (sc.steps[j].o) out.push(esc(sc.steps[j].o));
+  $("term").innerHTML = "<span class='x'>xiaoxu@xinghuo:~/scripts$</span> bash demo.sh\n" + out.join("\n") + (i === sc.steps.length - 1 ? "\n<span class='x'>xiaoxu@xinghuo:~/scripts$</span>" : "");
+  $("cnt").textContent = "第 " + (i + 1) + " / " + sc.steps.length + " 步";
+  $("prev").disabled = i < 0; $("next").disabled = i >= sc.steps.length - 1; $("run").disabled = i >= sc.steps.length - 1;
+}
+$("next").onclick = function () { if (i < S[cur].steps.length - 1) { i++; draw(); } };
+$("prev").onclick = function () { if (i >= 0) { i--; draw(); } };
+$("reset").onclick = function () { i = -1; draw(); };
+$("run").onclick = function () { i = S[cur].steps.length - 1; draw(); };
+draw();
+})();
+</script>
+</body>
+</html>

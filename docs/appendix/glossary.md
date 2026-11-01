@@ -150,3 +150,11 @@ description: 本书主要术语的中英文名称、简明定义和例子，按�
 
 | 术语 | 英文 | 定义 | 例子 |
 |---|---|---|---|
+| <span id="g-Shell-脚本"></span>Shell 脚本 | Shell Script | 把一组 Shell 命令按顺序写进文本文件，让 bash 自动逐行执行，可以使用变量、判断、循环和函数 | bash check.sh |
+| <span id="g-Shebang"></span>Shebang | Shebang | 脚本第一行以 #! 开头的那一行，指定用哪个程序来解释执行这个脚本 | #!/bin/bash |
+| <span id="g-变量"></span>变量 | Variable | 给一个值起的名字，用“名字=值”定义（等号两边不能有空格），用 $名字 取出它的值 | name=小许；echo $name |
+| <span id="g-位置参数"></span>位置参数 | Positional Parameter | 运行脚本时跟在脚本名后面的参数，在脚本里用 $1、$2 依次取得，$# 是参数个数，$@ 是全部参数 | bash args.sh hello world |
+| <span id="g-退出状态"></span>退出状态 | Exit Status | 命令结束时返回的数字，0 表示成功，非 0 表示失败，用 $? 查看，if 和 && 都依据它判断 | ls /nofile; echo $? 显示 2 |
+| <span id="g-条件测试"></span>条件测试 | Test | 用 test 或 [ ] 判断文件是否存在、数字大小、字符串是否相等，成立时退出状态为 0；方括号里两边必须有空格 | [ -f /etc/passwd ] |
+| <span id="g-循环"></span>循环 | Loop | 让一段命令重复执行：for 依次处理列表里的每一项，while 在条件成立时一直执行 | for svc in ssh nginx; do … done |
+| <span id="g-函数"></span>函数 | Function | 给一段命令起个名字，以后用名字调用，可以带参数，避免重复书写 | log() { echo "$1"; } |

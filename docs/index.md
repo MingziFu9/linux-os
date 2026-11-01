@@ -59,7 +59,7 @@
 | [第 7 章 进程、服务与定时任务](chapters/07-processes/index.md) | 实验 7-1 ★ 管住进程<br>实验 7-2 ★ 让 AI 应用开机自启<br>实验 7-3 ☆ 每天自动备份 |
 | [第 8 章 磁盘、文件系统与系统监控](chapters/08-storage/index.md) | 实验 8-1 ★ 磁盘侦探<br>实验 8-2 ★ 挂载一块新磁盘<br>实验 8-3 ☆ 找出变慢的原因 |
 | [第 9 章 网络配置与远程管理](chapters/09-network/index.md) | 实验 9-1 ★ 配网络、查端口<br>实验 9-2 ★ 安全的远程登录<br>实验 9-3 ☆ 用 Nginx 发布 AI 应用 |
-| [第 10 章 Shell 脚本编程与综合项目](chapters/10-shell-script/index.md) | 实验 10-1 ★ 实验名称<br>实验 10-2 ★ 实验名称<br>实验 10-3 ★ 实验名称 |
+| [第 10 章 Shell 脚本编程与综合项目](chapters/10-shell-script/index.md) | 实验 10-1 ★ 系统巡检脚本<br>实验 10-2 ★ 综合项目：一键部署星火 AI 应用<br>实验 10-3 ☆ 批量开账号 |
 
 附录：[A 常用命令速查](appendix/a-commands.md) · [B 实验环境与随书文件](appendix/b-environment.md) · [C 常见报错速查](appendix/c-errors.md) · [D 术语表](appendix/glossary.md) · [E 实验报告模板与综合项目指南](appendix/e-project.md) · [F openEuler 命令速查](appendix/f-openeuler.md)
 <!-- toc:end -->

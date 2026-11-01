@@ -66,6 +66,7 @@ nav:
     - "分区与挂载": sims/mount-map/index.md
     - "防火墙规则匹配": sims/fw-rules/index.md
     - "SSH 密钥登录": sims/ssh-key/index.md
+    - "脚本单步执行器": sims/script-stepper/index.md
   - 学习图谱: learning-graph/index.md
   - 常见问题: faq/index.md
   - "在线模拟卷": mock-exam.md
