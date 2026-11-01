@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分区与挂载</title>
+<link rel="stylesheet" href="../common/sim.css">
+<style>
+.disks { display:flex; flex-direction:column; gap:8px; }
+.disk { border:2px solid var(--line); border-radius:8px; padding:6px; }
+.disk .dn { font-family:Consolas,monospace; font-weight:bold; font-size:13px; margin-bottom:4px; }
+.parts { display:flex; gap:4px; }
+.part { border-radius:6px; padding:6px; font-size:12px; color:#fff; cursor:pointer; min-width:70px; border:3px solid transparent; }
+.part .pn { font-family:Consolas,monospace; font-weight:bold; }
+.part.sel { border-color:#ffd54f; }
+.part.free { background:#cfd8dc; color:#455a64; cursor:default; }
+.tree { font-family:Consolas,monospace; font-size:13px; line-height:1.9; }
+.tree .d { cursor:pointer; padding:1px 6px; border-radius:4px; }
+.tree .d.sel { background:#fff59d; }
+.tree .mp { font-size:11px; color:#fff; padding:0 5px; border-radius:3px; margin-left:6px; }
+.tree .f { color:#546e7a; }
+.tree .hid { color:#b0bec5; text-decoration:line-through; }
+.term { background:#1e1e1e; color:#e0e0e0; font-family:Consolas,monospace; font-size:12.5px; padding:8px; border-radius:6px; white-space:pre-wrap; max-height:220px; overflow-y:auto; }
+.term .p { color:#81c784; } .term .e { color:#ef9a9a; }
+#wpath { font-family:Consolas,monospace; }
+</style>
+</head>
+<body>
+<h1>分区与挂载：文件到底存在哪块盘上</h1>
+<div class="sub">Linux 只有一棵目录树。硬盘分区要<b>挂载</b>到树上的某个目录（挂载点）才能用，以后往这个目录里写的文件，实际都存进那个分区。先点一个分区，再点右边一个目录，按“挂载”；然后在下面写文件，看它落在哪块盘上。</div>
+<div class="grid2">
+  <div class="box"><h2>硬盘和分区（lsblk）</h2><div class="disks" id="disks"></div>
+    <div class="row"><button class="main" id="mnt">挂载 ▶</button><button id="umnt">卸载</button><button id="mkfs">格式化选中的分区</button><button id="reset">重新开始</button></div>
+    <div class="note" id="sel"></div></div>
+  <div class="box"><h2>目录树</h2><div class="tree" id="tree"></div></div>
+</div>
+<div class="box"><h2>往目录树里写文件</h2>
+  <div class="row"><input type="text" id="wpath" value="/data/models/bert.bin"><button class="main" id="write">写入</button>
+  <span class="ex"><button data-w="/data/models/bert.bin">/data/models/bert.bin</button><button data-w="/home/xiaoxu/notes.txt">/home/xiaoxu/notes.txt</button><button data-w="/var/log/app.log">/var/log/app.log</button></span></div>
+</div>
+<div class="box"><h2>终端</h2><div class="term" id="term"></div></div>
+<div class="msg" id="msg"></div>
+<script>
+(function () {
+var COLORS = { sda1: "#8d6e63", sda2: "#3f51b5", sdb1: "#43a047", sdb2: "#ef6c00" };
+var D, M, files, dirs, selPart, selDir, lines;
+function reset() {
+  D = [ { name: "sda", size: "20G", note: "系统盘", parts: [ { n: "sda1", size: "1G", fs: "vfat" }, { n: "sda2", size: "19G", fs: "ext4" } ] },
+        { name: "sdb", size: "10G", note: "新加的数据盘", parts: [ { n: "sdb1", size: "6G", fs: null }, { n: "sdb2", size: "4G", fs: null } ] } ];
+  M = { "/": "sda2", "/boot/efi": "sda1" };
+  dirs = ["/", "/boot", "/boot/efi", "/home", "/home/xiaoxu", "/var", "/var/log", "/data", "/backup"];
+  files = [ { p: "/home/xiaoxu/notes.txt", on: "sda2" }, { p: "/var/log/syslog", on: "sda2" }, { p: "/data/readme.txt", on: "sda2" } ];
+  selPart = null; selDir = null; lines = [];
+  out("<span class='note'>（这里显示对应的命令和结果）</span>"); lines = [];
+  msg("系统盘 sda 已经有两个分区：sda1 挂在 /boot/efi（启动用），sda2 挂在 /（根目录）。新加的硬盘 sdb 已经分好两个区，但还没有格式化。注意：/data 目录里原来就有一个 readme.txt，它存在 sda2 上。");
+  render();
+}
+function out(h) { lines.push(h); var t = document.getElementById("term"); t.innerHTML = lines.join("\n"); t.scrollTop = t.scrollHeight; }
+function msg(h) { document.getElementById("msg").innerHTML = h; }
+var P = "<span class='p'>xiaoxu@xinghuo:~$</span> ";
+function partOf(n) { var r = null; D.forEach(function (d) { d.parts.forEach(function (p) { if (p.n === n) r = p; }); }); return r; }
+function mountOf(n) { for (var k in M) if (M[k] === n) return k; return null; }
+function whereIs(path) { var best = "/", k; for (k in M) if ((path === k || path.indexOf(k === "/" ? "/" : k + "/") === 0) && k.length >= best.length) best = k; return { mp: best, dev: M[best] }; }
+function render() {
+  var dh = "";
+  D.forEach(function (d) {
+    dh += "<div class='disk'><div class='dn'>/dev/" + d.name + "　" + d.size + "　<small style='font-weight:normal;color:#78909c'>" + d.note + "</small></div><div class='parts'>";
+    d.parts.forEach(function (p) { var mp = mountOf(p.n);
+      dh += "<div class='part" + (selPart === p.n ? " sel" : "") + "' data-p='" + p.n + "' style='flex:" + parseInt(p.size) + ";background:" + (p.fs ? COLORS[p.n] : "#90a4ae") + "'><div class='pn'>" + p.n + "</div>" + p.size + " · " + (p.fs || "未格式化") + "<br>" + (mp ? "挂在 " + mp : "未挂载") + "</div>"; });
+    dh += "</div></div>"; });
+  document.getElementById("disks").innerHTML = dh;
+  document.querySelectorAll(".part[data-p]").forEach(function (e) { e.onclick = function () { selPart = e.dataset.p; render(); }; });
+  // 目录树
+  var th = "";
+  dirs.slice().sort().forEach(function (d) {
+    var depth = d === "/" ? 0 : d.split("/").length - 1, name = d === "/" ? "/" : d.split("/").pop() + "/";
+    var mp = M[d] ? "<span class='mp' style='background:" + COLORS[M[d]] + "'>" + M[d] + "</span>" : "";
+    th += "<div style='padding-left:" + depth * 18 + "px'><span class='d" + (selDir === d ? " sel" : "") + "' data-d='" + d + "'>📁 " + name + "</span>" + mp + "</div>";
+    files.filter(function (f) { return f.p.substring(0, f.p.lastIndexOf("/")) === d; }).forEach(function (f) {
+      var w = whereIs(f.p), visible = w.dev === f.on;
+      th += "<div style='padding-left:" + (depth + 1) * 18 + "px' class='" + (visible ? "f" : "hid") + "'>📄 " + f.p.split("/").pop() + " <small style='color:" + COLORS[f.on] + "'>（在 " + f.on + " 上" + (visible ? "" : "，被挡住了") + "）</small></div>"; });
+  });
+  document.getElementById("tree").innerHTML = th;
+  document.querySelectorAll(".d[data-d]").forEach(function (e) { e.onclick = function () { selDir = e.dataset.d; render(); }; });
+  document.getElementById("sel").innerHTML = "选中：分区 <b>" + (selPart || "（未选）") + "</b>，目录 <b>" + (selDir || "（未选）") + "</b>";
+}
+function df() { out(P + "df -h"); out("Filesystem      Size  Used Avail Use% Mounted on"); Object.keys(M).sort().forEach(function (k) { var p = partOf(M[k]); out(("/dev/" + M[k] + "                ").slice(0, 16) + (p.size + "     ").slice(0, 5) + "    …           " + k); }); }
+document.getElementById("mkfs").onclick = function () {
+  if (!selPart) return msg("先点一个分区。");
+  var p = partOf(selPart);
+  if (mountOf(selPart)) return msg("<span class='bad'>不能格式化正在使用（已挂载）的分区。</span>");
+  if (selPart.indexOf("sda") === 0) return msg("<span class='bad'>这是系统盘，格式化会丢掉系统！动画里不允许这样做。</span>");
+  out(P + "sudo mkfs.ext4 /dev/" + selPart); out("mke2fs 1.47.0 (5-Feb-2023)"); out("……"); out("Writing superblocks and filesystem accounting information: done");
+  p.fs = "ext4"; msg("<b>格式化</b>就是在分区上建立文件系统（这里是 ext4），相当于给空仓库装上货架和编号。分区里原有的数据会全部清空。"); render(); };
+document.getElementById("mnt").onclick = function () {
+  if (!selPart || !selDir) return msg("先点一个分区，再点一个目录。");
+  var p = partOf(selPart);
+  out(P + "sudo mount /dev/" + selPart + " " + selDir);
+  if (!p.fs) { out("<span class='e'>mount: " + selDir + ": wrong fs type, bad option, bad superblock on /dev/" + selPart + ", missing codepage or helper program, or other error.</span>"); return msg("<span class='bad'>这个分区还没有格式化，没有文件系统，挂不上。</span>先点“格式化选中的分区”。"); }
+  if (mountOf(selPart)) { out("<span class='e'>mount: " + selDir + ": /dev/" + selPart + " already mounted on " + mountOf(selPart) + ".</span>"); return msg("这个分区已经挂在 " + mountOf(selPart) + " 了。"); }
+  if (M[selDir]) { return msg("这个目录已经是 " + M[selDir] + " 的挂载点了，先卸载。"); }
+  M[selDir] = selPart;
+  var hidden = files.filter(function (f) { return f.p.indexOf(selDir + "/") === 0 && f.on !== selPart; });
+  msg("<b>/dev/" + selPart + "</b> 挂到了 <b>" + selDir + "</b>。从现在起，" + selDir + " 下的一切都读写 " + selPart + "。" + (hidden.length ? "<br><b>注意</b>：" + selDir + " 里原来的文件（" + hidden.map(function (f) { return f.p.split("/").pop(); }).join("、") + "）还在 sda2 上，只是被新挂上的分区<b>挡住</b>了，卸载后会重新出现。所以挂载点最好用空目录。" : ""));
+  render(); df(); };
+document.getElementById("umnt").onclick = function () {
+  var target = selDir && M[selDir] ? selDir : (selPart ? mountOf(selPart) : null);
+  if (!target) return msg("点一个已挂载的分区或挂载点目录，再按“卸载”。");
+  if (target === "/" || target === "/boot/efi") return msg("<span class='bad'>系统正在使用的分区，卸载不了（会提示 target is busy）。</span>");
+  out(P + "sudo umount " + target); delete M[target];
+  msg("卸载了 " + target + "。目录还在，但又回到了 sda2 上，刚才写进去的文件看不见了（它们还好好地在原来的分区里，再挂上就能看到）。");
+  render(); };
+function write(path) {
+  if (!/^\/[^\s]*[^\/]$/.test(path)) return msg("请输入以 / 开头的文件路径，如 /data/a.txt");
+  var dir = path.substring(0, path.lastIndexOf("/")) || "/";
+  var w = whereIs(path), p = partOf(w.dev);
+  if (dirs.indexOf(dir) < 0) { var parts = dir.split("/"); for (var i = 2; i <= parts.length; i++) { var dd = parts.slice(0, i).join("/"); if (dirs.indexOf(dd) < 0) dirs.push(dd); } }
+  files = files.filter(function (f) { return !(f.p === path && f.on === w.dev); });
+  files.push({ p: path, on: w.dev });
+  out(P + "echo 数据 > " + path); out(P + "df -h " + path); out("Filesystem      Size  Used Avail Use% Mounted on"); out(("/dev/" + w.dev + "                ").slice(0, 16) + (p.size + "     ").slice(0, 5) + "    …           " + w.mp);
+  msg("<b>" + path + "</b> 实际存在 <b style='color:" + COLORS[w.dev] + "'>/dev/" + w.dev + "</b> 上，因为离它最近的挂载点是 <b>" + w.mp + "</b>。" + (w.mp === "/" && path.indexOf("/data/") === 0 ? "还没有把数据盘挂到 /data，所以文件写进了系统盘，系统盘满了照样会出问题。" : "") + " 用 <code>df -h 路径</code> 就能查到一个文件在哪个分区上。");
+  render(); }
+document.getElementById("write").onclick = function () { write(document.getElementById("wpath").value.trim()); };
+document.querySelectorAll("[data-w]").forEach(function (b) { b.onclick = function () { document.getElementById("wpath").value = b.dataset.w; write(b.dataset.w); }; });
+document.getElementById("reset").onclick = reset;
+reset();
+})();
+</script>
+<script src="../common/sim.js"></script>
+</body>
+</html>

@@ -23,6 +23,8 @@ description: 本书配套的交互动画，可以在浏览器里直接操作，�
 | 第 6 章 | [依赖关系树](deps-tree/index.md) | 用 apt 装上 tree、htop、nginx、python3-venv，看自动拉来哪些依赖；卸载后哪些包变成“没人用”，再用 autoremove 清理 |
 | 第 7 章 | [crontab 翻译器](cron-translator/index.md) | 填写 cron 的五个时间字段，马上翻译成中文并列出接下来 5 次执行时间；附“中文写成 cron 表达式”练习 |
 | 第 7 章 | [进程状态与信号](proc-states/index.md) | 用模拟训练脚本体验前台、后台、暂停和结束四种状态，比较 Ctrl+C、kill、kill -9、关闭终端和 nohup 的效果 |
+| 第 8 章 | [负载仪表盘](load-dash/index.md) | 调整吃 CPU、吃内存、读写硬盘三类任务的数量，看 load average、各 CPU 核心、内存、swap 和 iowait 怎样变化，学会判断系统变慢的原因 |
+| 第 8 章 | [分区与挂载](mount-map/index.md) | 把新硬盘的分区格式化、挂载到 /data，再往目录树里写文件，看文件实际存在哪块盘上；体验挂载点“挡住”原有文件和卸载后的变化 |
 <!-- sims:end -->
 
 其中**网页模拟终端**是全书通用的练习工具，第 1～5 章的“跟我做”都可以先在里面练。

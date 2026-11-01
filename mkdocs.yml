@@ -62,6 +62,8 @@ nav:
     - "依赖关系树": sims/deps-tree/index.md
     - "crontab 翻译器": sims/cron-translator/index.md
     - "进程状态与信号": sims/proc-states/index.md
+    - "负载仪表盘": sims/load-dash/index.md
+    - "分区与挂载": sims/mount-map/index.md
   - 学习图谱: learning-graph/index.md
   - 常见问题: faq/index.md
   - "在线模拟卷": mock-exam.md

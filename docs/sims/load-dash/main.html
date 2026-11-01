@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>负载仪表盘</title>
+<link rel="stylesheet" href="../common/sim.css">
+<style>
+.ctl .row label { width:9em; font-size:13px; }
+.ctl .row b { width:4.5em; text-align:right; font-variant-numeric:tabular-nums; }
+.gauge { display:flex; gap:10px; flex-wrap:wrap; }
+.g1 { flex:1; min-width:90px; text-align:center; border:1px solid var(--line); border-radius:8px; padding:6px; }
+.g1 .v { font-size:24px; font-weight:bold; font-variant-numeric:tabular-nums; }
+.g1 .l { font-size:12px; color:var(--muted); }
+.cores { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:6px; }
+.core { border:1px solid var(--line); border-radius:6px; height:70px; position:relative; overflow:hidden; }
+.core .u { position:absolute; bottom:0; left:0; right:0; background:var(--pos); transition:height .4s; }
+.core .w { position:absolute; left:0; right:0; background:#ffb74d; transition:all .4s; }
+.core span { position:absolute; top:2px; left:4px; font-size:11px; }
+.membar { display:flex; height:22px; border-radius:4px; overflow:hidden; border:1px solid var(--line); margin:4px 0; }
+.membar div { transition:width .4s; }
+.top { background:#1e1e1e; color:#e0e0e0; font-family:Consolas,monospace; font-size:12px; padding:8px; border-radius:6px; white-space:pre; overflow-x:auto; }
+.verdict { font-size:15px; font-weight:bold; margin-top:6px; }
+#chart { width:100%; height:120px; }
+</style>
+</head>
+<body>
+<h1>负载仪表盘：load average、CPU 和内存怎样变化</h1>
+<div class="sub">这是一台 <b>4 核 CPU、8 GB 内存</b>的服务器（时间加速 30 倍）。调整下面三种任务的数量，观察 <code>top</code> 第一行的 load average（最近 1、5、15 分钟的平均负载）、每个 CPU 核心、内存和 swap 怎样变化。经验：<b>load 小于核心数</b>比较轻松，<b>约等于核心数</b>满负荷，<b>明显大于核心数</b>说明有任务在排队，系统会变慢。</div>
+<div class="grid2">
+  <div class="box ctl"><h2>正在运行的任务</h2>
+    <div class="row"><label>吃 CPU 的任务</label><input type="range" id="cpu" min="0" max="10" value="0"><b id="cpuV">0 个</b></div>
+    <div class="row"><label>吃内存的任务（每个 1.5 GB）</label><input type="range" id="mem" min="0" max="7" value="0"><b id="memV">0 个</b></div>
+    <div class="row"><label>大量读写硬盘的任务</label><input type="range" id="io" min="0" max="6" value="0"><b id="ioV">0 个</b></div>
+    <div class="row ex"><span class="lbl">场景：</span><button data-s="0,0,0">空闲</button><button data-s="2,0,0">训练 2 个模型</button><button data-s="4,0,0">刚好 4 个</button><button data-s="8,0,0">8 个排队</button><button data-s="1,5,0">内存不够</button><button data-s="0,0,4">狂写日志</button></div>
+    <div class="verdict" id="verdict"></div>
+  </div>
+  <div class="box"><h2>top 的前几行</h2><div class="top" id="top"></div></div>
+</div>
+<div class="box"><h2>仪表盘</h2>
+  <div class="gauge"><div class="g1"><div class="v" id="l1">0.00</div><div class="l">1 分钟负载</div></div><div class="g1"><div class="v" id="l5">0.00</div><div class="l">5 分钟负载</div></div><div class="g1"><div class="v" id="l15">0.00</div><div class="l">15 分钟负载</div></div><div class="g1"><div class="v" id="wa">0%</div><div class="l">iowait（wa）</div></div></div>
+  <svg id="chart" viewBox="0 0 600 120" preserveAspectRatio="none"></svg>
+  <div class="note">折线：蓝 = 1 分钟负载，灰 = 15 分钟负载，红色虚线 = 核心数 4。1 分钟负载反应快，15 分钟负载变化慢，可以看出负载是在上升还是下降。</div>
+  <div class="cores" id="cores"></div>
+  <div style="margin-top:8px;font-size:13px">内存 8 GB：<span id="memT"></span></div>
+  <div class="membar" id="membar"></div>
+  <div style="font-size:13px">swap 2 GB：</div>
+  <div class="membar" id="swapbar"></div>
+</div>
+<script>
+(function () {
+var CORES = 4, MEM = 8192, SWAP = 2048, BASEUSED = 900, CACHE0 = 2600;
+var l1 = 0.05, l5 = 0.04, l15 = 0.02, hist = [], t = 0;
+var e1 = Math.exp(-5 / 60), e5 = Math.exp(-5 / 300), e15 = Math.exp(-5 / 900);
+function val(id) { return +document.getElementById(id).value; }
+function state() {
+  var c = val("cpu"), m = val("mem"), io = val("io");
+  var need = BASEUSED + m * 1500 + c * 120, cache = Math.max(150, CACHE0 + io * 300 - Math.max(0, need + CACHE0 - MEM) * 1.2);
+  var used = Math.min(need, MEM - 150), swap = Math.max(0, need - (MEM - 150));
+  cache = Math.min(cache, MEM - used - 100); if (cache < 100) cache = 100;
+  var free = Math.max(0, MEM - used - cache), avail = Math.max(0, free + cache * 0.8);
+  var swapping = swap > 0, oom = swap > SWAP;
+  var dstate = io + (swapping ? 2 + Math.min(4, swap / 400) : 0); // 等硬盘的进程（D 状态）也计入负载
+  var run = c + m * 0.05 + 0.05;
+  var busy = Math.min(CORES, run), us = busy / CORES * 100;
+  var wa = Math.min(100 - us, dstate > 0 ? Math.min(60, dstate * 12) : 0);
+  return { c: c, m: m, io: io, n: run + dstate, us: us, wa: wa, used: used, cache: cache, free: free, avail: avail, swap: Math.min(swap, SWAP), swapping: swapping, oom: oom };
+}
+function f2(x) { return x.toFixed(2); }
+function tick() {
+  var s = state(); t += 5;
+  l1 = l1 * e1 + s.n * (1 - e1); l5 = l5 * e5 + s.n * (1 - e5); l15 = l15 * e15 + s.n * (1 - e15);
+  hist.push([l1, l15]); if (hist.length > 120) hist.shift();
+  render(s);
+}
+function render(s) {
+  ["cpu", "mem", "io"].forEach(function (k) { document.getElementById(k + "V").textContent = val(k) + " 个"; });
+  document.getElementById("l1").textContent = f2(l1); document.getElementById("l5").textContent = f2(l5); document.getElementById("l15").textContent = f2(l15);
+  document.getElementById("l1").style.color = l1 > CORES * 1.2 ? "#e53935" : l1 > CORES * 0.8 ? "#ef6c00" : "#263238";
+  document.getElementById("wa").textContent = Math.round(s.wa) + "%";
+  // 核心
+  var per = []; var left = Math.min(CORES, s.c + s.m * 0.05 + 0.05);
+  for (var i = 0; i < CORES; i++) { var u = Math.max(0, Math.min(1, left)); left -= u; per.push(u); }
+  document.getElementById("cores").innerHTML = per.map(function (u, i) { var w = Math.min(1 - u, s.wa / 100); return "<div class='core'><div class='u' style='height:" + (u * 100) + "%'></div><div class='w' style='bottom:" + (u * 100) + "%;height:" + (w * 100) + "%'></div><span>CPU" + i + " " + Math.round(u * 100) + "%</span></div>"; }).join("");
+  var pct = function (x, tot) { return (x / tot * 100).toFixed(1) + "%"; };
+  document.getElementById("membar").innerHTML = "<div style='width:" + pct(s.used, MEM) + ";background:#e57373' title='used'></div><div style='width:" + pct(s.cache, MEM) + ";background:#90caf9' title='buff/cache'></div><div style='width:" + pct(s.free, MEM) + ";background:#eceff1'></div>";
+  document.getElementById("memT").innerHTML = "<span style='color:#e57373'>■</span> used " + (s.used / 1024).toFixed(1) + "G　<span style='color:#90caf9'>■</span> buff/cache " + (s.cache / 1024).toFixed(1) + "G　free " + (s.free / 1024).toFixed(1) + "G　<b>available " + (s.avail / 1024).toFixed(1) + "G</b>";
+  document.getElementById("swapbar").innerHTML = "<div style='width:" + pct(s.swap, SWAP) + ";background:#ab47bc'></div>";
+  // top
+  var mi = function (x) { return ("        " + x.toFixed(1)).slice(-8); };
+  var hh = 14 + Math.floor((52 * 60 + t) / 3600), mm = Math.floor((52 * 60 + t) / 60) % 60, ss = (52 * 60 + t) % 60;
+  var procs = []; for (var i = 0; i < s.c; i++) procs.push(["python3", (100 * Math.min(1, CORES / Math.max(CORES, s.c))).toFixed(1), "0.3", "R"]);
+  for (i = 0; i < s.m; i++) procs.push(["python3", "0.3", (1500 / MEM * 100).toFixed(1), s.swapping ? "D" : "S"]);
+  for (i = 0; i < s.io; i++) procs.push(["dd", "3.0", "0.0", "D"]);
+  var running = s.c + 1, sleeping = 120 + s.m + s.io;
+  var top = "top - " + hh + ":" + (mm < 10 ? "0" : "") + mm + ":" + (ss < 10 ? "0" : "") + ss + " up 3 days,  1 user,  load average: " + f2(l1) + ", " + f2(l5) + ", " + f2(l15) + "\n" +
+    "Tasks: " + (running + sleeping) + " total,   " + running + " running, " + sleeping + " sleeping,   0 stopped,   0 zombie\n" +
+    "%Cpu(s): " + s.us.toFixed(1) + " us,  " + (s.io ? 4 : 0.3).toFixed(1) + " sy,  0.0 ni, " + Math.max(0, 100 - s.us - s.wa - (s.io ? 4 : 0.3)).toFixed(1) + " id, " + s.wa.toFixed(1) + " wa,  0.0 hi,  0.0 si,  0.0 st\n" +
+    "MiB Mem : " + mi(MEM) + " total, " + mi(s.free) + " free, " + mi(s.used) + " used, " + mi(s.cache) + " buff/cache\n" +
+    "MiB Swap: " + mi(SWAP) + " total, " + mi(SWAP - s.swap) + " free, " + mi(s.swap) + " used. " + mi(s.avail) + " avail Mem\n\n" +
+    "    PID USER      S  %CPU  %MEM COMMAND\n" + procs.slice(0, 6).map(function (p, i) { return "   " + (5100 + i * 7) + " xiaoxu    " + p[3] + " " + ("     " + p[1]).slice(-5) + " " + ("     " + p[2]).slice(-5) + " " + p[0]; }).join("\n");
+  document.getElementById("top").textContent = top;
+  // 判断
+  var v;
+  if (s.oom) v = "<span class='bad'>内存和 swap 都快用完了：系统会非常卡，内核可能启动 OOM Killer 强行结束占内存最多的进程（第 8.6 节）。</span>";
+  else if (s.swapping) v = "<span style='color:#ef6c00'>物理内存不够，开始用 swap：available 很小、swap used 增加、wa 上升，系统明显变慢。原因在<b>内存</b>。</span>";
+  else if (s.io > 0) v = "<span style='color:#ef6c00'>CPU 并不忙，但 wa（等硬盘）很高，负载照样上升：瓶颈在<b>磁盘读写</b>，用 iostat 看是哪块盘。</span>";
+  else if (l1 > CORES * 1.2) v = "<span class='bad'>负载明显超过核心数 " + CORES + "，任务在排队等 CPU，每个任务都变慢。原因在 <b>CPU</b>。</span>";
+  else if (l1 > CORES * 0.8) v = "<span style='color:#ef6c00'>负载接近核心数，CPU 满负荷运转，再加任务就要排队了。</span>";
+  else v = "<span class='ok'>负载低于核心数，系统轻松。</span>";
+  document.getElementById("verdict").innerHTML = v;
+  // 曲线
+  var svg = document.getElementById("chart"), maxY = Math.max(8, Math.ceil(Math.max.apply(null, hist.map(function (h) { return h[0]; }).concat([0])) + 1));
+  var y = function (v) { return 115 - v / maxY * 110; }, x = function (i) { return i * 5; };
+  var path = function (k) { return hist.map(function (h, i) { return (i ? "L" : "M") + x(i) + "," + y(h[k]).toFixed(1); }).join(""); };
+  svg.innerHTML = "<line x1='0' x2='600' y1='" + y(CORES) + "' y2='" + y(CORES) + "' stroke='#e53935' stroke-dasharray='5,4'/><text x='4' y='" + (y(CORES) - 3) + "' font-size='10' fill='#e53935'>4 核</text>" +
+    "<path d='" + path(1) + "' fill='none' stroke='#90a4ae' stroke-width='2'/><path d='" + path(0) + "' fill='none' stroke='#3f51b5' stroke-width='2.5'/>";
+}
+["cpu", "mem", "io"].forEach(function (k) { document.getElementById(k).addEventListener("input", function () { render(state()); }); });
+document.querySelectorAll("[data-s]").forEach(function (b) { b.onclick = function () { var p = b.dataset.s.split(","); document.getElementById("cpu").value = p[0]; document.getElementById("mem").value = p[1]; document.getElementById("io").value = p[2]; render(state()); }; });
+setInterval(tick, 1000 / 6);
+render(state());
+})();
+</script>
+<script src="../common/sim.js"></script>
+</body>
+</html>

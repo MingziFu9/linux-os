@@ -57,7 +57,7 @@
 | [第 5 章 用户、组与权限](chapters/05-users/index.md) | 实验 5-1 ★ 给组员开账号<br>实验 5-2 ★ 共享目录与权限<br>实验 5-3 ☆ 权限故障排查 |
 | [第 6 章 软件安装与包管理](chapters/06-packages/index.md) | 实验 6-1 ★ 换源并安装工具<br>实验 6-2 ★ 为 AI 应用准备 Python 环境<br>实验 6-3 ☆ openEuler 上的 dnf 与 iSula |
 | [第 7 章 进程、服务与定时任务](chapters/07-processes/index.md) | 实验 7-1 ★ 管住进程<br>实验 7-2 ★ 让 AI 应用开机自启<br>实验 7-3 ☆ 每天自动备份 |
-| [第 8 章 磁盘、文件系统与系统监控](chapters/08-storage/index.md) | 实验 8-1 ★ 实验名称<br>实验 8-2 ★ 实验名称<br>实验 8-3 ★ 实验名称 |
+| [第 8 章 磁盘、文件系统与系统监控](chapters/08-storage/index.md) | 实验 8-1 ★ 磁盘侦探<br>实验 8-2 ★ 挂载一块新磁盘<br>实验 8-3 ☆ 找出变慢的原因 |
 | [第 9 章 网络配置与远程管理](chapters/09-network/index.md) | 实验 9-1 ★ 实验名称<br>实验 9-2 ★ 实验名称<br>实验 9-3 ★ 实验名称 |
 | [第 10 章 Shell 脚本编程与综合项目](chapters/10-shell-script/index.md) | 实验 10-1 ★ 实验名称<br>实验 10-2 ★ 实验名称<br>实验 10-3 ★ 实验名称 |
 

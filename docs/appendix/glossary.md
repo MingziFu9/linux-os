@@ -124,6 +124,14 @@ description: 本书主要术语的中英文名称、简明定义和例子，按�
 
 | 术语 | 英文 | 定义 | 例子 |
 |---|---|---|---|
+| <span id="g-分区"></span>分区 | Partition | 把一块硬盘划分成的若干独立区域，每个分区可以单独格式化和挂载 | /dev/sdb1 是 sdb 的第 1 个分区 |
+| <span id="g-文件系统"></span>文件系统 | File System | 在分区上组织和存放文件的方式，格式化就是建立文件系统；Linux 常用 ext4、xfs | sudo mkfs.ext4 /dev/sdb1 |
+| <span id="g-挂载"></span>挂载 | Mount | 把一个分区接到目录树的某个目录（挂载点）上，此后读写该目录就是读写这个分区 | sudo mount /dev/sdb1 /data |
+| <span id="g-fstab"></span>fstab | File System Table | 文件 /etc/fstab，记录开机时自动挂载哪些分区、挂到哪里，每行 6 个字段 | UUID=…  /data  ext4  defaults,nofail  0  2 |
+| <span id="g-LVM"></span>LVM | Logical Volume Manager | 逻辑卷管理，把多块硬盘（物理卷）合成卷组，再从中划分可随时扩容的逻辑卷 | sudo lvextend -r -L +3G /dev/vg_ai/lv_models |
+| <span id="g-平均负载"></span>平均负载 | Load Average | 最近 1、5、15 分钟内正在运行和等待 CPU、等待硬盘的进程数的平均值，要和 CPU 核心数比较 | load average: 4.12, 2.30, 1.05 |
+| <span id="g-交换空间"></span>交换空间 | Swap | 内存不够时临时借用的硬盘空间，比内存慢得多，大量使用说明内存不足 | /swapfile 2G |
+| <span id="g-日志轮转"></span>日志轮转 | Log Rotation | 按时间或大小把日志文件改名、压缩、删除旧的，防止日志塞满硬盘，Linux 用 logrotate 完成 | app.log → app.log.1 → app.log.2.gz |
 
 ## 第 9 章 网络配置与远程管理
 
