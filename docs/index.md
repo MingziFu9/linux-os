@@ -32,16 +32,16 @@
 | [第 1 章](chapters/01-intro/index.md) | 0.9 万 | 3 | 20（17） | 18 | 9 | 2 |
 | [第 2 章](chapters/02-command-line/index.md) | 0.8 万 | 3 | 20（17） | 17 | 7 | 1 |
 | [第 3 章](chapters/03-files/index.md) | 0.7 万 | 3 | 20（17） | 8 | 6 | 2 |
-| [第 4 章](chapters/04-text/index.md) | 0.1 万 | 3 | 5（3） | 0 | 1 | 0 |
+| [第 4 章](chapters/04-text/index.md) | 0.6 万 | 3 | 20（17） | 9 | 7 | 2 |
 | [第 5 章](chapters/05-users/index.md) | 0.1 万 | 3 | 5（3） | 0 | 1 | 0 |
 | [第 6 章](chapters/06-packages/index.md) | 0.1 万 | 3 | 5（3） | 0 | 1 | 0 |
 | [第 7 章](chapters/07-processes/index.md) | 0.1 万 | 3 | 5（3） | 0 | 1 | 0 |
 | [第 8 章](chapters/08-storage/index.md) | 0.1 万 | 3 | 5（3） | 0 | 1 | 0 |
 | [第 9 章](chapters/09-network/index.md) | 0.1 万 | 3 | 5（3） | 0 | 1 | 0 |
 | [第 10 章](chapters/10-shell-script/index.md) | 0.1 万 | 3 | 5（3） | 0 | 1 | 0 |
-| **合计** | **3.0 万** | **30** | **95（72）** | **43** | **29** | **5** |
+| **合计** | **3.5 万** | **30** | **110（86）** | **52** | **35** | **7** |
 
-正文字数只统计汉字，不含代码和课后练习；单选、多选和判断题可以在网页上直接作答。配套学习资源：[交互动画](sims/index.md) 5 个 · [学习图谱](learning-graph/index.md) 2 个概念 · [常见问题](faq/index.md) 6 问 · [术语表](appendix/glossary.md) 43 条。
+正文字数只统计汉字，不含代码和课后练习；单选、多选和判断题可以在网页上直接作答。配套学习资源：[交互动画](sims/index.md) 7 个 · [学习图谱](learning-graph/index.md) 2 个概念 · [常见问题](faq/index.md) 6 问 · [术语表](appendix/glossary.md) 52 条。
 
 <!-- stats:end -->
 
@@ -53,7 +53,7 @@
 | [第 1 章 认识 Linux 与搭建学习环境](chapters/01-intro/index.md) | 实验 1-1 ★ 用 WSL2 安装 Ubuntu 24.04<br>实验 1-2 ★ 认识我的系统：填写“系统身份证”<br>实验 1-3 ☆ 体验 openEuler，对比两个系统 |
 | [第 2 章 命令行入门](chapters/02-command-line/index.md) | 实验 2-1 ★ 目录寻宝<br>实验 2-2 ★ 自己查帮助<br>实验 2-3 ☆ 打造顺手的命令行 |
 | [第 3 章 文件与目录管理](chapters/03-files/index.md) | 实验 3-1 ★ 整理项目目录<br>实验 3-2 ★ 查找与打包<br>实验 3-3 ☆ 用软链接切换模型版本 |
-| [第 4 章 文本查看、编辑与处理](chapters/04-text/index.md) | 实验 4-1 ★ 实验名称<br>实验 4-2 ★ 实验名称<br>实验 4-3 ★ 实验名称 |
+| [第 4 章 文本查看、编辑与处理](chapters/04-text/index.md) | 实验 4-1 ★ 用 vim 改配置文件<br>实验 4-2 ★ 日志侦探<br>实验 4-3 ☆ 用 sed 批量改写配置文件 |
 | [第 5 章 用户、组与权限](chapters/05-users/index.md) | 实验 5-1 ★ 实验名称<br>实验 5-2 ★ 实验名称<br>实验 5-3 ★ 实验名称 |
 | [第 6 章 软件安装与包管理](chapters/06-packages/index.md) | 实验 6-1 ★ 实验名称<br>实验 6-2 ★ 实验名称<br>实验 6-3 ★ 实验名称 |
 | [第 7 章 进程、服务与定时任务](chapters/07-processes/index.md) | 实验 7-1 ★ 实验名称<br>实验 7-2 ★ 实验名称<br>实验 7-3 ★ 实验名称 |

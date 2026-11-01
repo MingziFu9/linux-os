@@ -71,6 +71,15 @@ description: 本书主要术语的中英文名称、简明定义和例子，按�
 
 | 术语 | 英文 | 定义 | 例子 |
 |---|---|---|---|
+| <span id="g-vim"></span>vim | Vi IMproved | Linux 服务器上最常用的终端文本编辑器，分普通模式、插入模式和命令行模式 | vim app.conf，改完 :wq 保存退出 |
+| <span id="g-标准输入"></span>标准输入 | Standard Input, stdin | 命令读取数据的通道，编号 0，默认连接键盘 | wc -l < access.log 让 wc 从文件读入 |
+| <span id="g-标准输出"></span>标准输出 | Standard Output, stdout | 命令输出正常结果的通道，编号 1，默认连接屏幕 | ls 列出的文件名 |
+| <span id="g-标准错误"></span>标准错误 | Standard Error, stderr | 命令输出报错信息的通道，编号 2，默认连接屏幕 | No such file or directory |
+| <span id="g-重定向"></span>重定向 | Redirection | 把命令的标准输入、输出或错误从键盘、屏幕改接到文件 | ls > list.txt、find / 2>/dev/null |
+| <span id="g-管道"></span>管道 | Pipe | 用竖线符号把前一个命令的标准输出作为后一个命令的标准输入 | ls /etc \| wc -l |
+| <span id="g-正则表达式"></span>正则表达式 | Regular Expression | 描述文本模式的规则，用 ^ $ . * [ ] 等符号表示行首、行尾、任意字符等 | ^# 匹配注释行，^$ 匹配空行 |
+| <span id="g-sed"></span>sed | Stream Editor | 流编辑器，逐行处理文本，最常用于批量查找替换 | sed -i.bak "s/8000/8080/" app.conf |
+| <span id="g-awk"></span>awk | awk | 按列处理文本的工具和语言，$1 表示第一列，$NF 表示最后一列 | awk '{print $1}' access.log |
 
 ## 第 5 章 用户、组与权限
 

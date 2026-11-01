@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vim 模式切换</title>
+<link rel="stylesheet" href="../common/sim.css">
+<style>
+.vim { background:#1e1e1e; color:#e0e0e0; font-family:Consolas,"JetBrains Mono","Noto Sans Mono CJK SC",monospace; font-size:13.5px; border-radius:6px; padding:6px 0 0; outline:none; position:relative; }
+.vim:focus { box-shadow:0 0 0 3px #7986cb; }
+.ln { white-space:pre; padding:0 8px; line-height:1.45; min-height:1.45em; }
+.ln .nu { color:#ffd54f; display:inline-block; width:3.2em; }
+.tilde { color:#5c6bc0; }
+.cur { background:#e0e0e0; color:#1e1e1e; }
+.vim.ins .cur { background:transparent; color:inherit; box-shadow:-2px 0 0 #e0e0e0 inset; box-shadow:inset 2px 0 0 #ffd54f; }
+.hl { background:#827717; }
+.st { white-space:pre; padding:2px 8px 4px; line-height:1.45; display:flex; justify-content:space-between; }
+.st .r { color:#b0bec5; }
+.err { color:#ff8a80; }
+.mode { display:flex; gap:8px; margin:8px 0; flex-wrap:wrap; }
+.mode div { border:2px solid var(--line); border-radius:8px; padding:4px 10px; font-size:13px; }
+.mode div.on { border-color:var(--accent); background:var(--soft); font-weight:600; }
+.keys td:first-child { font-family:Consolas,monospace; white-space:nowrap; font-weight:600; }
+.keys td { text-align:left !important; }
+.task li.ok { color:var(--pos); } .task li.ok::after { content:" ✓"; }
+.hidden-input { position:absolute; opacity:0; width:1px; height:1px; left:0; top:0; }
+</style>
+</head>
+<body>
+<h1>vim 模式切换：改一个配置文件</h1>
+<div class="sub">点一下黑色窗口，然后像在真正的 vim 里一样用键盘操作（手机上可以用下方的按键按钮）。完成右边三个任务。窗口最下面一行和真实 vim 一样显示模式、命令和报错。</div>
+<div class="mode"><div id="m-n">普通模式（Normal）<br><small>移动、删除、复制，按键是命令</small></div><div id="m-i">插入模式（Insert）<br><small>按键就是输入文字</small></div><div id="m-c">命令行模式（Command）<br><small>: 后输入命令，回车执行</small></div></div>
+<div class="grid2">
+  <div>
+    <div class="vim" id="vim" tabindex="0"><input class="hidden-input" id="kb" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="buf"></div><div class="st" id="st"><span id="stl"></span><span class="r" id="str"></span></div></div>
+    <div class="row ex" style="margin-top:6px"><span class="lbl">按键：</span>
+      <button data-k="Escape">Esc</button><button data-k="i">i</button><button data-k="a">a</button><button data-k="o">o</button><button data-k="x">x</button><button data-k="d,d">dd</button><button data-k="y,y">yy</button><button data-k="p">p</button><button data-k="u">u</button>
+      <button data-k="h">←h</button><button data-k="j">↓j</button><button data-k="k">↑k</button><button data-k="l">l→</button><button data-k="0">0</button><button data-k="$">$</button><button data-k="g,g">gg</button><button data-k="G">G</button>
+      <button data-k=":,w,Enter">:w</button><button data-k=":,q,Enter">:q</button><button data-k=":,w,q,Enter">:wq</button><button data-k=":,q,!,Enter">:q!</button><button data-k=":,s,e,t, ,n,u,Enter">:set nu</button><button id="reset">重新打开文件</button>
+    </div>
+  </div>
+  <div>
+    <div class="box"><h2>任务（实验 4-1 的预演）</h2><ol class="task" id="task">
+      <li id="t1">把 <code>port = 8000</code> 改成 <code>port = 8080</code></li>
+      <li id="t2">把日志路径 <code>/tmp/app.log</code> 改成 <code>/home/xiaoxu/xinghuo/logs/app.log</code></li>
+      <li id="t3">保存并退出（<code>:wq</code>）</li></ol>
+      <div class="note">提示：先用 <code>/port</code> 回车跳到 port 那一行，按 <code>$</code> 到行尾，按 <code>x</code> 删掉一个字符……或者用 <code>dd</code> 删掉整行，按 <code>O</code>（大写）在上方新开一行重新输入。</div></div>
+    <div class="box"><h2>刚才发生了什么</h2><div id="explain">现在是<b>普通模式</b>：vim 一打开就处于这个模式，键盘上的字母都是命令，不会输入到文件里。按 <code>i</code> 进入插入模式才能打字。</div></div>
+  </div>
+</div>
+<div class="box"><h2>最常用的按键</h2>
+<table class="t keys"><tr><th>按键</th><th>作用</th><th>按键</th><th>作用</th></tr>
+<tr><td>i / a / o / O</td><td>在光标前 / 光标后 / 下一行 / 上一行开始输入</td><td>Esc</td><td>回到普通模式（不知道在哪个模式就按它）</td></tr>
+<tr><td>h j k l 或方向键</td><td>左 下 上 右</td><td>0 / $</td><td>行首 / 行尾</td></tr>
+<tr><td>gg / G</td><td>文件开头 / 结尾</td><td>/词 回车，n</td><td>查找，下一个</td></tr>
+<tr><td>x</td><td>删除一个字符</td><td>dd</td><td>删除（剪切）一行</td></tr>
+<tr><td>yy / p</td><td>复制一行 / 粘贴到下一行</td><td>u</td><td>撤销</td></tr>
+<tr><td>:w</td><td>保存</td><td>:q</td><td>退出（没保存会被拒绝）</td></tr>
+<tr><td>:wq</td><td>保存并退出</td><td>:q!</td><td>不保存，强制退出</td></tr>
+</table></div>
+<script>
+(function () {
+var ORIG = ["# 星火情感分析应用 · 配置文件", "# 以 # 开头的行是注释", "", "[server]", "host = 0.0.0.0", "port = 8000", "workers = 2", "", "[log]", "path = /tmp/app.log", "level = INFO", "", "[model]", "path = /home/xiaoxu/xinghuo/models/current_model/model.pkl", "threshold = 0.5"];
+var L, r, c, mode, cmd, pend, clip, undo, modified, nu, msg, msgErr, search, closed, saved;
+var vim = document.getElementById("vim"), kb = document.getElementById("kb"), ex = document.getElementById("explain");
+function bytes(lines) { var n = 0; lines.forEach(function (s) { n += new TextEncoder().encode(s).length + 1; }); return n; }
+function open() { L = ORIG.slice(); r = 0; c = 0; mode = "n"; cmd = ""; pend = ""; clip = null; undo = []; modified = false; nu = false; search = ""; closed = false; saved = null;
+  msg = '"app.conf" ' + L.length + "L, " + bytes(L) + "B"; msgErr = false; render(); checkTasks(); }
+function snap() { undo.push({ L: L.slice(), r: r, c: c }); if (undo.length > 100) undo.shift(); }
+function chars(s) { return Array.from(s); }
+function clampC() { var n = chars(L[r]).length; var max = mode === "i" ? n : Math.max(0, n - 1); if (c > max) c = max; if (c < 0) c = 0; }
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+function render() {
+  var b = document.getElementById("buf"), h = "";
+  if (closed) { b.innerHTML = '<div class="ln">xiaoxu@xinghuo:~/ch04$ vim app.conf</div><div class="ln">xiaoxu@xinghuo:~/ch04$ ' + (saved ? 'grep -n "port\\|path" app.conf' : "") + "</div>" + (saved ? saved.map(function (s) { return '<div class="ln">' + esc(s) + "</div>"; }).join("") + '<div class="ln">xiaoxu@xinghuo:~/ch04$ </div>' : "");
+    document.getElementById("stl").textContent = "（已退出 vim。点“重新打开文件”再练一次）"; document.getElementById("str").textContent = ""; setMode(); return; }
+  for (var i = 0; i < 17; i++) {
+    if (i >= L.length) { h += '<div class="ln tilde">~</div>'; continue; }
+    var cs = chars(L[i]), line = "";
+    for (var j = 0; j <= cs.length; j++) {
+      var ch = j < cs.length ? esc(cs[j]) : (i === r && j === c ? " " : "");
+      if (i === r && j === c) line += '<span class="cur">' + (ch || " ") + "</span>"; else line += ch;
+    }
+    h += '<div class="ln">' + (nu ? '<span class="nu">' + (i + 1) + "</span>" : "") + line + "</div>";
+  }
+  b.innerHTML = h;
+  vim.classList.toggle("ins", mode === "i");
+  var left = mode === "c" ? cmd : mode === "i" ? "-- INSERT --" : msg;
+  var stl = document.getElementById("stl"); stl.textContent = left; stl.className = msgErr && mode === "n" ? "err" : "";
+  document.getElementById("str").textContent = (r + 1) + "," + (c + 1) + "           All";
+  setMode();
+}
+function setMode() { ["n", "i", "c"].forEach(function (m) { document.getElementById("m-" + m).classList.toggle("on", !closed && mode === m); }); }
+function say(h) { ex.innerHTML = h; }
+function checkTasks() {
+  var t1 = L.indexOf("port = 8080") >= 0, t2 = L.indexOf("path = /home/xiaoxu/xinghuo/logs/app.log") >= 0;
+  document.getElementById("t1").classList.toggle("ok", t1); document.getElementById("t2").classList.toggle("ok", t2);
+  document.getElementById("t3").classList.toggle("ok", closed && !!saved && saved.join("").indexOf("8080") >= 0);
+}
+function runCmd(s) {
+  var w = s.slice(1).trim();
+  if (w === "w" || w === "wq" || w === "x") { modified = false; msg = '"app.conf" ' + L.length + "L, " + bytes(L) + "B written"; msgErr = false;
+    if (w === "w") say("<code>:w</code> 把修改写进硬盘（保存），仍然留在 vim 里。最下面显示写入了多少行、多少字节。");
+    else { closed = true; saved = []; L.forEach(function (s, i) { if (/port|path/.test(s)) saved.push((i + 1) + ":" + s); });
+      say("<code>:wq</code> = 保存（w）+ 退出（q）。回到了 Shell，用 <code>grep -n</code> 检查修改是否生效。" + (L.indexOf("port = 8080") >= 0 ? "端口已经是 8080 了。" : "端口还是 8000，再试一次？")); } }
+  else if (w === "q") { if (modified) { msg = "E37: No write since last change (add ! to override)"; msgErr = true; say("vim 拒绝退出：文件改过但没保存。要么 <code>:wq</code> 保存退出，要么 <code>:q!</code> 放弃修改退出。这就是新手“退不出 vim”的最常见原因。"); }
+    else { closed = true; saved = null; say("没有修改，<code>:q</code> 直接退出了。"); } }
+  else if (w === "q!") { closed = true; saved = null; say("<code>:q!</code> 不保存、强制退出，刚才的修改全部作废。改乱了想重来时很有用。"); }
+  else if (w === "set nu" || w === "set number") { nu = true; msg = ""; say("<code>:set nu</code> 显示行号，方便定位。<code>:set nonu</code> 关闭。"); }
+  else if (w === "set nonu") { nu = false; msg = ""; }
+  else if (/^\d+$/.test(w)) { r = Math.min(L.length - 1, Math.max(0, +w - 1)); c = 0; msg = ""; say("<code>:" + w + "</code> 跳到第 " + w + " 行。"); }
+  else { msg = "E492: Not an editor command: " + w; msgErr = true; say("不认识的命令。这个练习支持 :w :q :wq :q! :set nu 和 :行号。"); }
+}
+function find(dir) { if (!search) return; for (var k = 1; k <= L.length; k++) { var i = (r + k * dir + L.length * 2) % L.length; var p = L[i].indexOf(search); if (p >= 0) { r = i; c = chars(L[i].slice(0, p)).length; msg = "/" + search; msgErr = false; return; } } msg = "E486: Pattern not found: " + search; msgErr = true; }
+function key(k) {
+  if (closed) return;
+  if (mode === "c") {
+    if (k === "Enter") { var s = cmd; mode = "n"; cmd = ""; if (s[0] === ":") runCmd(s); else { search = s.slice(1); find(1); if (!msgErr) say("<code>/" + esc(search) + "</code> 查找，光标跳到第一个匹配处。按 <code>n</code> 找下一个。"); } }
+    else if (k === "Escape") { mode = "n"; cmd = ""; msg = ""; }
+    else if (k === "Backspace") { cmd = cmd.slice(0, -1); if (!cmd) mode = "n"; }
+    else if (k.length === 1) cmd += k;
+    render(); checkTasks(); return;
+  }
+  if (mode === "i") {
+    if (k === "Escape") { mode = "n"; c = Math.max(0, c - 1); clampC(); say("按 <code>Esc</code> 回到普通模式。<b>不知道自己在哪个模式时，先按 Esc。</b>"); }
+    else if (k === "Enter") { snap(); var cs = chars(L[r]); L.splice(r + 1, 0, cs.slice(c).join("")); L[r] = cs.slice(0, c).join(""); r++; c = 0; modified = true; }
+    else if (k === "Backspace") { if (c > 0) { snap(); var a = chars(L[r]); a.splice(c - 1, 1); L[r] = a.join(""); c--; modified = true; } else if (r > 0) { snap(); c = chars(L[r - 1]).length; L[r - 1] += L[r]; L.splice(r, 1); r--; modified = true; } }
+    else if (k === "ArrowLeft") { c--; clampC(); } else if (k === "ArrowRight") { c++; clampC(); } else if (k === "ArrowUp") { if (r > 0) r--; clampC(); } else if (k === "ArrowDown") { if (r < L.length - 1) r++; clampC(); }
+    else if (k.length === 1 || /[一-龥]/.test(k)) { snap(); var b = chars(L[r]); b.splice(c, 0, k); L[r] = b.join(""); c += chars(k).length; modified = true; }
+    render(); checkTasks(); return;
+  }
+  // normal
+  msgErr = false;
+  if (pend) { var two = pend + k; pend = "";
+    if (two === "dd") { snap(); clip = L[r]; L.splice(r, 1); if (!L.length) L.push(""); if (r >= L.length) r = L.length - 1; c = 0; modified = true; msg = ""; say("<code>dd</code> 删除（剪切）了整行，它被放进了剪贴板，可以用 <code>p</code> 粘贴。按 <code>u</code> 撤销。"); }
+    else if (two === "yy") { clip = L[r]; msg = ""; say("<code>yy</code> 复制了当前行。移到别处按 <code>p</code> 粘贴到下一行。"); }
+    else if (two === "gg") { r = 0; c = 0; msg = ""; }
+    render(); return; }
+  switch (k) {
+    case "i": mode = "i"; say("按 <code>i</code>（insert）进入<b>插入模式</b>，最下面显示 <code>-- INSERT --</code>。现在按键就是输入文字了。改完按 <code>Esc</code> 回到普通模式。"); break;
+    case "a": mode = "i"; c = Math.min(c + 1, chars(L[r]).length); say("<code>a</code>（append）在光标<b>后面</b>开始输入。"); break;
+    case "A": mode = "i"; c = chars(L[r]).length; say("<code>A</code> 跳到行尾开始输入。"); break;
+    case "o": snap(); L.splice(r + 1, 0, ""); r++; c = 0; mode = "i"; modified = true; say("<code>o</code> 在下面新开一行并进入插入模式。"); break;
+    case "O": snap(); L.splice(r, 0, ""); c = 0; mode = "i"; modified = true; say("<code>O</code>（大写）在上面新开一行并进入插入模式。"); break;
+    case "x": if (chars(L[r]).length) { snap(); var a = chars(L[r]); a.splice(c, 1); L[r] = a.join(""); clampC(); modified = true; } break;
+    case "d": case "y": case "g": pend = k; break;
+    case "p": if (clip !== null) { snap(); L.splice(r + 1, 0, clip); r++; c = 0; modified = true; } break;
+    case "u": if (undo.length) { var u = undo.pop(); L = u.L; r = u.r; c = u.c; modified = undo.length > 0; msg = "1 change; before #" + (undo.length + 1); say("<code>u</code>（undo）撤销上一步修改，可以连续按。"); } else { msg = "Already at oldest change"; } break;
+    case "h": case "ArrowLeft": c--; clampC(); break;
+    case "l": case "ArrowRight": c++; clampC(); break;
+    case "k": case "ArrowUp": if (r > 0) r--; clampC(); break;
+    case "j": case "ArrowDown": if (r < L.length - 1) r++; clampC(); break;
+    case "0": c = 0; break;
+    case "$": c = Math.max(0, chars(L[r]).length - 1); break;
+    case "G": r = L.length - 1; c = 0; break;
+    case "n": find(1); break;
+    case ":": mode = "c"; cmd = ":"; say("按 <code>:</code> 进入<b>命令行模式</b>，光标跳到最下面一行。输入命令后按回车。"); break;
+    case "/": mode = "c"; cmd = "/"; break;
+    case "Escape": msg = ""; say("已经在普通模式了。在普通模式下按 Esc 没有影响，所以“拿不准就按 Esc”是安全的。"); break;
+    default: if (k.length === 1 && /[a-zA-Z]/.test(k)) { say("在普通模式下，<code>" + esc(k) + "</code> 是一个命令（或者这个练习没有实现它），不会输入文字。想打字先按 <code>i</code>。"); }
+  }
+  render(); checkTasks();
+}
+kb.addEventListener("keydown", function (e) {
+  if (e.isComposing) return;
+  var k = e.key; if (k === "Process" || k === "Unidentified") return;
+  if (k.length === 1 || ["Escape", "Enter", "Backspace", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].indexOf(k) >= 0) { e.preventDefault(); key(k); }
+});
+kb.addEventListener("compositionend", function (e) { if (mode === "i" && e.data) { Array.from(e.data).forEach(key); } kb.value = ""; });
+kb.addEventListener("input", function () { if (!kb.value) return; var v = kb.value; kb.value = ""; if (mode === "i" || mode === "c") Array.from(v).forEach(key); });
+vim.addEventListener("click", function () { kb.focus({ preventScroll: true }); });
+vim.addEventListener("focus", function () { kb.focus({ preventScroll: true }); });
+document.querySelectorAll("[data-k]").forEach(function (b) { b.addEventListener("click", function () { b.dataset.k.split(",").forEach(function (k) { key(k === "" ? "," : k); }); kb.focus({ preventScroll: true }); }); });
+document.getElementById("reset").addEventListener("click", function () { open(); say("重新打开了 app.conf，现在是普通模式。"); kb.focus({ preventScroll: true }); });
+open();
+})();
+</script>
+<script src="../common/sim.js"></script>
+</body>
+</html>

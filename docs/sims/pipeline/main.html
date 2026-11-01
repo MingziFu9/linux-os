@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管道流水线</title>
+<link rel="stylesheet" href="../common/sim.css">
+<style>
+.flow { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:8px 0; }
+.st { border:2px solid var(--line); border-radius:8px; padding:4px 8px; font-family:Consolas,monospace; font-size:12.5px; cursor:pointer; background:#fff; }
+.st.done { border-color:#9fa8da; } .st.cur { border-color:var(--accent); background:var(--soft); font-weight:600; }
+.pipe { color:var(--warn); font-weight:bold; font-size:16px; }
+.panes { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+@media (max-width:700px) { .panes { grid-template-columns:1fr; } }
+.out { background:#1e1e1e; color:#e0e0e0; font-family:Consolas,monospace; font-size:12px; padding:6px 8px; border-radius:6px; white-space:pre; overflow-x:auto; min-height:120px; max-height:300px; overflow-y:auto; }
+.out .gone { color:#757575; text-decoration:line-through; }
+.out .hl { color:#ffd54f; }
+.cnt { font-size:12px; color:var(--muted); }
+code.cmd { display:block; background:#263238; color:#c5e1a5; padding:6px 8px; border-radius:6px; white-space:pre-wrap; font-size:13px; }
+</style>
+</head>
+<body>
+<h1>管道流水线：日志怎样一步步变成答案</h1>
+<div class="sub">管道符 <code>|</code> 把前一个命令的输出，直接送给后一个命令当输入，像工厂的流水线。下面用 access.log 里挑出的 14 行做演示（真实日志有 5000 行，命令完全一样）。选一个问题，点“下一步”看数据经过每个命令后变成什么样。</div>
+<div class="row ex"><span class="lbl">问题：</span>
+  <button data-p="ip" class="on">谁访问最多？</button><button data-p="404">哪些页面 404？</button><button data-p="500">500 错误在几点几分？</button>
+</div>
+<code class="cmd" id="cmd"></code>
+<div class="flow" id="flow"></div>
+<div class="row"><button id="prev">◀ 上一步</button><button id="next" class="main">下一步 ▶</button><button id="all">一步到底</button></div>
+<div class="panes">
+  <div class="box"><h2 id="inT">输入</h2><div class="out" id="in"></div><div class="cnt" id="inC"></div></div>
+  <div class="box"><h2 id="outT">输出</h2><div class="out" id="out"></div><div class="cnt" id="outC"></div></div>
+</div>
+<div class="box"><h2>这一步做了什么</h2><div id="exp"></div></div>
+<script>
+(function () {
+var LOG = [
+"223.104.17.33 - - [01/Nov/2026:00:01:26 +0800] \"GET /favicon.ico HTTP/1.1\" 200 4286 \"-\" \"…\"",
+"114.86.10.20 - - [01/Nov/2026:00:02:21 +0800] \"POST /api/predict HTTP/1.1\" 200 70 \"-\" \"…\"",
+"223.104.17.33 - - [01/Nov/2026:00:03:34 +0800] \"POST /api/predict HTTP/1.1\" 200 67 \"-\" \"…\"",
+"36.112.24.46 - - [01/Nov/2026:00:08:18 +0800] \"GET /static/app.js HTTP/1.1\" 200 8841 \"-\" \"…\"",
+"114.86.10.20 - - [01/Nov/2026:00:36:29 +0800] \"POST /api/predict HTTP/1.1\" 200 63 \"-\" \"…\"",
+"114.86.10.20 - - [01/Nov/2026:00:53:22 +0800] \"POST /api/predict HTTP/1.1\" 200 61 \"-\" \"…\"",
+"45.155.205.233 - - [01/Nov/2026:03:02:01 +0800] \"GET /wp-login.php HTTP/1.1\" 404 162 \"-\" \"…\"",
+"45.155.205.233 - - [01/Nov/2026:03:02:12 +0800] \"GET /admin HTTP/1.1\" 404 162 \"-\" \"…\"",
+"45.155.205.233 - - [01/Nov/2026:03:02:22 +0800] \"GET /.env HTTP/1.1\" 404 162 \"-\" \"…\"",
+"36.112.24.46 - - [01/Nov/2026:04:23:05 +0800] \"GET /hsitory HTTP/1.1\" 404 162 \"-\" \"…\"",
+"36.112.87.163 - - [01/Nov/2026:14:06:30 +0800] \"POST /api/predict HTTP/1.1\" 500 182 \"-\" \"…\"",
+"114.86.10.20 - - [01/Nov/2026:14:06:58 +0800] \"POST /api/predict HTTP/1.1\" 500 182 \"-\" \"…\"",
+"114.86.31.59 - - [01/Nov/2026:14:06:59 +0800] \"POST /api/predict HTTP/1.1\" 500 182 \"-\" \"…\"",
+"114.86.31.59 - - [01/Nov/2026:14:07:02 +0800] \"POST /api/predict HTTP/1.1\" 500 182 \"-\" \"…\""];
+function grep(p) { return function (a) { return a.filter(function (l) { return l.indexOf(p) >= 0; }); }; }
+function cut(d, f) { return function (a) { return a.map(function (l) { var s = l.split(d); return f.map(function (i) { return s[i - 1] === undefined ? "" : s[i - 1]; }).join(d); }); }; }
+function sort(a) { return a.slice().sort(function (x, y) { return x < y ? -1 : x > y ? 1 : 0; }); }
+function sortrn(a) { return a.slice().sort(function (x, y) { return parseFloat(y) - parseFloat(x); }); }
+function uniqc(a) { var o = [], prev = null, n = 0; a.concat([null]).forEach(function (l) { if (l === prev) n++; else { if (prev !== null) o.push(("       " + n).slice(-7) + " " + prev); prev = l; n = 1; } }); return o; }
+function head(n) { return function (a) { return a.slice(0, n); }; }
+var P = {
+  ip: [["cat access.log", function (a) { return a; }, "原始日志，每行一次访问。第 1 列是访客的 IP 地址。"],
+       ["cut -d ' ' -f 1", cut(" ", [1]), "以空格为分隔符（-d ' '），只取第 1 列（-f 1）：每行只剩一个 IP。"],
+       ["sort", sort, "排序，让相同的 IP 挨在一起。uniq 只能合并<b>相邻</b>的重复行，所以 sort 必不可少。"],
+       ["uniq -c", uniqc, "合并相邻的重复行，-c 在前面加上出现的次数。"],
+       ["sort -rn", sortrn, "按数字（-n）从大到小（-r）排序，次数最多的排到最前面。"],
+       ["head -3", head(3), "只要前 3 行，就是访问最多的 3 个 IP。在完整的 5000 行日志上，同样的命令得到 594 次的 114.86.10.20 排第一。"]],
+  "404": [["cat access.log", function (a) { return a; }, "原始日志。第 9 列是状态码，404 表示“页面不存在”。"],
+       ["grep ' 404 '", grep(" 404 "), "只留下含“ 404 ”的行（两边加空格，避免匹配到别的数字里的 404）。"],
+       ["cut -d ' ' -f 7", cut(" ", [7]), "以空格分隔，第 7 列是请求的路径。"],
+       ["sort", sort, "排序，相同路径挨在一起。"],
+       ["uniq -c", uniqc, "合并并计数。"],
+       ["sort -rn", sortrn, "按次数从多到少排。可以看出 /wp-login.php、/admin、/.env 是有人在扫描漏洞（凌晨 3 点同一个 IP），/hsitory 是用户把 history 拼错了。"]],
+  "500": [["cat access.log", function (a) { return a; }, "原始日志。状态码 500 表示服务器内部出错。"],
+       ["grep ' 500 '", grep(" 500 "), "只留下 500 错误的行。"],
+       ["cut -d ' ' -f 4", cut(" ", [4]), "第 4 列是时间，形如 [01/Nov/2026:14:06:30。"],
+       ["cut -d : -f 2,3", cut(":", [2, 3]), "再以冒号为分隔符，取第 2、3 段，就是“时:分”。"],
+       ["uniq -c", uniqc, "日志本来就按时间排好了，直接 uniq -c 统计每分钟出错几次。在完整日志上能看到 500 错误全部集中在 14:05～14:39。"]]
+};
+var cur = "ip", step = 0;
+function render() {
+  var p = P[cur], data = LOG, i;
+  for (i = 1; i <= step; i++) data = p[i][1](data);
+  var before = LOG; for (i = 1; i < step; i++) before = p[i][1](before);
+  var parts = p.slice(1, step + 1).map(function (s) { return s[0]; });
+  if (parts.length) parts[0] += " access.log";
+  document.getElementById("cmd").textContent = step === 0 ? "cat access.log" : parts.join(" | ");
+  var f = document.getElementById("flow"); f.innerHTML = "";
+  p.forEach(function (s, k) { if (k) { var x = document.createElement("span"); x.className = "pipe"; x.textContent = "|"; f.appendChild(x); }
+    var e = document.createElement("span"); e.className = "st" + (k < step ? " done" : k === step ? " cur" : ""); e.textContent = s[0]; e.addEventListener("click", function () { step = k; render(); }); f.appendChild(e); });
+  var inEl = document.getElementById("in"), outEl = document.getElementById("out");
+  if (step === 0) { inEl.textContent = "（日志文件）"; document.getElementById("inC").textContent = ""; }
+  else { inEl.textContent = before.join("\n"); document.getElementById("inC").textContent = before.length + " 行"; }
+  outEl.textContent = data.join("\n"); document.getElementById("outC").textContent = data.length + " 行";
+  document.getElementById("inT").textContent = step === 0 ? "输入" : "输入（" + p[step - 1][0] + " 的输出）";
+  document.getElementById("outT").textContent = "输出（" + p[step][0] + "）";
+  document.getElementById("exp").innerHTML = "<b>第 " + step + " 步：</b>" + p[step][2];
+  document.getElementById("prev").disabled = step === 0; document.getElementById("next").disabled = step === p.length - 1;
+}
+document.querySelectorAll("[data-p]").forEach(function (b) { b.addEventListener("click", function () { cur = b.dataset.p; step = 0; document.querySelectorAll("[data-p]").forEach(function (x) { x.classList.toggle("on", x === b); }); render(); }); });
+document.getElementById("next").addEventListener("click", function () { step++; render(); });
+document.getElementById("prev").addEventListener("click", function () { step--; render(); });
+document.getElementById("all").addEventListener("click", function () { step = P[cur].length - 1; render(); });
+render();
+})();
+</script>
+<script src="../common/sim.js"></script>
+</body>
+</html>

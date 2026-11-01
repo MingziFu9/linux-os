@@ -1,0 +1,55 @@
+2026-11-01 10:00:00 INFO 加载数据 reviews_2026.csv，共 19000 条
+2026-11-01 10:00:02 INFO 训练集 15200 条，验证集 3800 条
+2026-11-01 10:00:03 INFO 开始训练，共 10 轮（epoch）
+2026-11-01 10:00:32 INFO epoch 1/10 step 100/475 loss 0.7408
+2026-11-01 10:00:59 INFO epoch 1/10 step 200/475 loss 0.7127
+2026-11-01 10:01:26 INFO epoch 1/10 step 300/475 loss 0.6989
+2026-11-01 10:01:53 INFO epoch 1/10 step 400/475 loss 0.6644
+2026-11-01 10:02:05 INFO epoch 1/10 done val_loss 0.6863 val_acc 0.6550
+2026-11-01 10:02:32 INFO epoch 2/10 step 100/475 loss 0.6356
+2026-11-01 10:02:59 INFO epoch 2/10 step 200/475 loss 0.6116
+2026-11-01 10:03:26 INFO epoch 2/10 step 300/475 loss 0.5856
+2026-11-01 10:03:53 INFO epoch 2/10 step 400/475 loss 0.5754
+2026-11-01 10:04:05 INFO epoch 2/10 done val_loss 0.5914 val_acc 0.6900
+2026-11-01 10:04:32 INFO epoch 3/10 step 100/475 loss 0.5342
+2026-11-01 10:04:59 INFO epoch 3/10 step 200/475 loss 0.5249
+2026-11-01 10:05:26 INFO epoch 3/10 step 300/475 loss 0.5011
+2026-11-01 10:05:53 INFO epoch 3/10 step 400/475 loss 0.4855
+2026-11-01 10:06:05 INFO epoch 3/10 done val_loss 0.5121 val_acc 0.7250
+2026-11-01 10:06:32 INFO epoch 4/10 step 100/475 loss 0.4656
+2026-11-01 10:06:59 INFO epoch 4/10 step 200/475 loss 0.4593
+2026-11-01 10:07:26 INFO epoch 4/10 step 300/475 loss 0.4314
+2026-11-01 10:07:53 INFO epoch 4/10 step 400/475 loss 0.4200
+2026-11-01 10:08:05 INFO epoch 4/10 done val_loss 0.4459 val_acc 0.7600
+2026-11-01 10:08:32 INFO epoch 5/10 step 100/475 loss 0.4059
+2026-11-01 10:08:59 INFO epoch 5/10 step 200/475 loss 0.4003
+2026-11-01 10:09:26 INFO epoch 5/10 step 300/475 loss 0.3813
+2026-11-01 10:09:53 INFO epoch 5/10 step 400/475 loss 0.3666
+2026-11-01 10:10:05 INFO epoch 5/10 done val_loss 0.3905 val_acc 0.7950
+2026-11-01 10:10:32 INFO epoch 6/10 step 100/475 loss 0.3596
+2026-11-01 10:10:59 INFO epoch 6/10 step 200/475 loss 0.3310
+2026-11-01 10:11:26 INFO epoch 6/10 step 300/475 loss 0.3376
+2026-11-01 10:11:53 INFO epoch 6/10 step 400/475 loss 0.3169
+2026-11-01 10:11:56 WARNING GPU 显存使用 92%，接近上限
+2026-11-01 10:12:08 INFO epoch 6/10 done val_loss 0.3443 val_acc 0.8300
+2026-11-01 10:12:35 INFO epoch 7/10 step 100/475 loss 0.2985
+2026-11-01 10:13:02 INFO epoch 7/10 step 200/475 loss 0.2896
+2026-11-01 10:13:29 INFO epoch 7/10 step 300/475 loss 0.2853
+2026-11-01 10:13:56 INFO epoch 7/10 step 400/475 loss 0.2877
+2026-11-01 10:14:08 INFO epoch 7/10 done val_loss 0.3057 val_acc 0.8650
+2026-11-01 10:14:35 INFO epoch 8/10 step 100/475 loss 0.2621
+2026-11-01 10:15:02 INFO epoch 8/10 step 200/475 loss 0.2631
+2026-11-01 10:15:29 INFO epoch 8/10 step 300/475 loss 0.2575
+2026-11-01 10:15:56 INFO epoch 8/10 step 400/475 loss 0.2456
+2026-11-01 10:16:08 INFO epoch 8/10 done val_loss 0.2735 val_acc 0.9000
+2026-11-01 10:16:35 INFO epoch 9/10 step 100/475 loss 0.2384
+2026-11-01 10:17:02 INFO epoch 9/10 step 200/475 loss 0.2228
+2026-11-01 10:17:29 INFO epoch 9/10 step 300/475 loss 0.2171
+2026-11-01 10:17:56 INFO epoch 9/10 step 400/475 loss 0.2146
+2026-11-01 10:18:08 INFO epoch 9/10 done val_loss 0.2566 val_acc 0.9260
+2026-11-01 10:18:35 INFO epoch 10/10 step 100/475 loss 0.2151
+2026-11-01 10:19:02 INFO epoch 10/10 step 200/475 loss 0.2051
+2026-11-01 10:19:29 INFO epoch 10/10 step 300/475 loss 0.1982
+2026-11-01 10:19:56 INFO epoch 10/10 step 400/475 loss 0.1991
+2026-11-01 10:20:08 INFO epoch 10/10 done val_loss 0.2441 val_acc 0.9220
+2026-11-01 10:20:13 INFO 训练完成，最好的模型在第 9 轮（val_acc 0.9260），已保存到 models/v2/model.pkl

@@ -55,6 +55,8 @@ nav:
     - "路径导航": sims/path-nav/index.md
     - "目录结构地图": sims/fhs-map/index.md
     - "硬链接与软链接": sims/links/index.md
+    - "管道流水线": sims/pipeline/index.md
+    - "vim 模式切换": sims/vim-modes/index.md
   - 学习图谱: learning-graph/index.md
   - 常见问题: faq/index.md
   - "在线模拟卷": mock-exam.md
