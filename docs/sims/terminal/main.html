@@ -104,10 +104,12 @@ function baseFS(scene) {
   if (os === "openeuler") { fs.children.etc.children["openEuler-release"] = rootF("openEuler release 24.03 (LTS)\n"); }
   var h = fs.children.home.children.xiaoxu.children;
   if (scene === "treasure") {
-    h["寻宝说明.txt"] = F("欢迎来到目录寻宝！\n第一条线索：宝藏在 /srv 下面某个地方。\n先 cd /srv，再用 ls 看看有什么。\n");
-    fs.children.srv.children = { "linshi": D({ "a.txt": F("这里没有宝藏，回到上一级看看别的目录。\n") }), "xinghuo": D({
-      "线索2.txt": F("不错！宝藏在 projects 里。注意：有的目录名以点开头，要用 ls -a 才看得见。\n"),
-      "projects": D({ "readme.txt": F("这里只有说明文件。试试 ls -a。\n"), ".hidden": D({ "2026": D({ "11": D({ "线索3.txt": F("就在这一层！用 ls -l 看看哪个文件最大。\n"), "baozang.txt": F("恭喜你找到宝藏！\n用 pwd 记下它的绝对路径，填进实验记录表。\n宝藏口令：XINGHUO-2026\n" + "★".repeat(60) + "\n"), "kong.txt": F("") }) }) }) }) }) };
+    // 与 labs/ch02/make_treasure.sh 生成的目录完全相同
+    h.xunbao = D({ "寻宝说明.txt": F("欢迎来到目录寻宝！\n第一条线索：宝藏在 xinghuo 目录下面某个地方。\n先 cd xinghuo，再用 ls 看看有什么。\n"),
+      "linshi": D({ "a.txt": F("这里没有宝藏，回到上一级看看别的目录。\n") }),
+      "xinghuo": D({ "线索2.txt": F("不错！宝藏在 projects 里。注意：有的目录名以点开头，要用 ls -a 才看得见。\n"),
+        "projects": D({ "readme.txt": F("这里只有说明文件。试试 ls -a。\n"), ".hidden": D({ "2026": D({ "11": D({ "线索3.txt": F("就在这一层！用 ls -l 看看哪个文件最大。\n"),
+          "baozang.txt": F("恭喜你找到宝藏！\n用 pwd 记下它的绝对路径，填进实验记录表。\n宝藏口令：XINGHUO-2026\n" + "★".repeat(60) + "\n"), "kong.txt": F("") }) }) }) }) }) });
   }
   if (scene === "project") {
     var names = ["train.py", "predict.py", "utils.py", "app.py", "reviews_2025.csv", "reviews_2026.csv", "stopwords.txt", "model_v1.pkl", "model_v2.pkl", "train_1029.log", "train_1030.log", "app.log", "笔记.txt", "截图1.png", "截图2.png"];
@@ -499,6 +501,21 @@ function glob(t) {
   return m.length ? m.map(function (k) { return i >= 0 ? path.slice(0, i + 1) + k : k; }) : [t.v];
 }
 function braces(v) { var m = v.match(/^(.*?)\{([^{}]*,[^{}]*)\}(.*)$/); if (!m) return [v]; var r = []; m[2].split(",").forEach(function (x) { r = r.concat(braces(m[1] + x + m[3])); }); return r; }
+var PKG = { ls: "coreutils (9.4-3ubuntu6.2)", cat: "coreutils (9.4-3ubuntu6.2)", pwd: "coreutils (9.4-3ubuntu6.2)", whoami: "coreutils (9.4-3ubuntu6.2)", mkdir: "coreutils (9.4-3ubuntu6.2)",
+  touch: "coreutils (9.4-3ubuntu6.2)", head: "coreutils (9.4-3ubuntu6.2)", tail: "coreutils (9.4-3ubuntu6.2)", date: "coreutils (9.4-3ubuntu6.2)", echo: "coreutils (9.4-3ubuntu6.2)",
+  uname: "coreutils (9.4-3ubuntu6.2)", chmod: "coreutils (9.4-3ubuntu6.2)", sort: "coreutils (9.4-3ubuntu6.2)", grep: "grep (3.11-4build1)", find: "findutils (4.9.0-5build1)",
+  tree: "tree (2.1.1-2ubuntu3.24.04.2)", hostname: "hostname (3.23+nmu2ubuntu2)", python3: "python3 (3.12.3-0ubuntu2.1)", file: "file (1:5.45-3build1)" };
+var SUGGEST = { sl: "sl" };
+function dist(a, b) { var d = []; for (var i = 0; i <= a.length; i++) { d[i] = [i]; } for (var j = 1; j <= b.length; j++) d[0][j] = j;
+  for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+    i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] ? d[i - 2][j - 2] + 1 : 99); return d[a.length][b.length]; }
+function notFound(name) {
+  // 模仿 Ubuntu 的 command-not-found：拼写接近已知命令时给出“did you mean”
+  if (SUGGEST[name]) return "Command '" + name + "' not found, but can be installed with:\nsudo apt install " + SUGGEST[name];
+  if (name.length >= 3) { var best = null; Object.keys(PKG).forEach(function (k) { var dd = dist(name.toLowerCase() === k ? name : name, k); if (dd <= (k.length > 4 ? 2 : 1) && (!best || dd < best[1])) best = [k, dd]; });
+    if (best) return "Command '" + name + "' not found, did you mean:\n  command '" + best[0] + "' from deb " + PKG[best[0]] + "\nTry: sudo apt install <deb name>"; }
+  return name + ": command not found";
+}
 function runSimple(words, stdin) {
   if (!words.length) return R0();
   var name = words[0], args = words.slice(1);
@@ -508,7 +525,7 @@ function runSimple(words, stdin) {
     if (!canExec(n)) return E("bash: " + name + ": Permission denied", 126);
     return R0(lines(n.content).filter(function (l) { return /^echo /.test(l); }).map(function (l) { return l.slice(5); })); }
   if (args.indexOf("--help") >= 0 && C[name]) return C.man([name]);
-  if (!C[name]) return E(name + ": command not found", 127);
+  if (!C[name]) return E(notFound(name), 127);
   return C[name](args, stdin || "");
 }
 function run(line) {
@@ -579,7 +596,7 @@ input.addEventListener("keydown", function (e) {
 term.addEventListener("click", function () { if (!window.getSelection().toString()) input.focus({ preventScroll: true }); });
 
 var TASKS = {
-  treasure: { text: "任务：宝藏藏在 /srv 下面 5 层目录深处。先 <code>cat 寻宝说明.txt</code>，再按线索用 cd、ls、ls -a、pwd 找到 baozang.txt 并读出口令。", done: function () { return cwd === "/srv/xinghuo/projects/.hidden/2026/11" && hist.some(function (h) { return /cat .*baozang/.test(h); }); }, ok: "找到了！口令是 XINGHUO-2026。别忘了用 pwd 记下宝藏的绝对路径。" },
+  treasure: { text: "任务：宝藏藏在 ~/xunbao 下面好几层目录深处。先 <code>cd xunbao</code> 再 <code>cat 寻宝说明.txt</code>，再按线索用 cd、ls、ls -a、pwd 找到 baozang.txt 并读出口令。", done: function () { return cwd === HOME + "/xunbao/xinghuo/projects/.hidden/2026/11" && hist.some(function (h) { return /cat .*baozang/.test(h); }); }, ok: "找到了！口令是 XINGHUO-2026。别忘了用 pwd 记下宝藏的绝对路径。" },
   project: { text: "任务：家目录里有 15 个乱放的文件。先 <code>cat 整理要求.txt</code>，按要求建好 xinghuo 的 5 个子目录，再用通配符把文件分类移进去，最后用 <code>tree xinghuo</code> 检查。", done: function () { var x = lookup(HOME + "/xinghuo"); if (!x) return false; var h = lookup(HOME).children; return ["code", "data", "models", "logs", "docs"].every(function (k) { return x.children[k]; }) && !Object.keys(h).some(function (k) { return /\.(py|csv|pkl|log)$/.test(k); }); }, ok: "整理完成！.py、.csv、.pkl、.log 都归位了。用 tree xinghuo 看看最终结构。" },
   logs: { text: "任务：分析 access.log。先 <code>cat 任务.txt</code>，用 wc、grep、cut、sort、uniq、head 组合成管道，回答四个问题。", done: function () { return hist.some(function (h) { return /uniq -c/.test(h) && /sort -rn/.test(h); }); }, ok: "漂亮！你已经会用“cut | sort | uniq -c | sort -rn | head”这条经典管道了。" },
   perm: { text: "任务：先 <code>cat 任务.txt</code>，用 ls -l 读权限，用 chmod 让 deploy.sh 能运行，并把 report.txt 改成 640。", done: function () { var d = lookup(HOME + "/deploy.sh"), r = lookup(HOME + "/report.txt"); return d && (d.mode & 0o100) && r && (r.mode & 0o777) === 0o640; }, ok: "完成！deploy.sh 有了执行权限，report.txt 是 rw-r-----（640）。" },

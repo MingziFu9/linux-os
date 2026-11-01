@@ -428,7 +428,15 @@ Linux xinghuo 6.6.87.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC ... x86_64
 第一个词 `Linux` 是内核名称，第二个是主机名，第三个是**内核版本号**，最后几项是 CPU 架构（x86_64 表示 64 位英特尔或 AMD 处理器）。内核版本号因安装方式而不同：WSL2 上带 `microsoft-standard-WSL2` 字样，虚拟机或云服务器上的 Ubuntu 24.04 形如 `6.8.0-xx-generic`，openEuler 24.03 形如 `6.6.0-xx.oe2403.x86_64`。
 
 !!! tip "命令敲错了怎么办"
-    敲错了不要紧，Linux 会告诉你哪里不对。比如把 `whoami` 敲成 `whoaim`，会显示 `whoaim: command not found`（找不到这个命令）。看清楚拼写，按 ↑ 键调出上一条命令改一改再回车即可。第 2 章会专门讲怎样看懂报错。
+    敲错了不要紧，Linux 会告诉你哪里不对。比如把 `whoami` 敲成 `whoaim`，Ubuntu 会显示：
+
+    ```text
+    Command 'whoaim' not found, did you mean:
+      command 'whoami' from deb coreutils (9.4-3ubuntu6.2)
+    Try: sudo apt install <deb name>
+    ```
+
+    第一行说“找不到 whoaim 这个命令，你是不是想输入……”，第二行给出了它猜的正确命令 `whoami`。看清楚拼写，按 ↑ 键调出上一条命令改一改再回车即可。第 2 章会专门讲怎样看懂报错。
 
 ### 1.6.3 关机与重启 { #163 }
 
@@ -455,7 +463,7 @@ Linux xinghuo 6.6.87.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC ... x86_64
 | 安装时提示需要启用虚拟化 | BIOS 里的虚拟化（Intel VT-x / AMD-V）没有开 | 重启进 BIOS 开启虚拟化；不会操作就改走虚拟机路线或请老师帮忙 |
 | 下载卡在 0.0% 不动 | 网络连接微软服务器慢 | 改用 `wsl --install --web-download -d Ubuntu-24.04`，或换个时间、换个网络 |
 | 设置密码时屏幕上什么都不显示 | 这是 Linux 的安全设计，输入密码时不显示任何字符 | 照常输入，输完按回车 |
-| `whoaim: command not found` | 命令拼错了 | 核对拼写，Linux 区分大小写，`Whoami` 也不行 |
+| `Command 'whoaim' not found, did you mean: ...` | 命令拼错了，系统猜你想输入 `whoami` | 核对拼写，Linux 区分大小写，`Whoami` 也不行 |
 | 提示符最后是 `#` 而不是 `$` | 当前是 root 管理员 | 小心操作；学习时用普通用户（第 5 章） |
 
 ## 1.8 AI 与 Linux：AI 为什么离不开 Linux { #18 }

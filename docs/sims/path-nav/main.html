@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>路径导航</title>
+<link rel="stylesheet" href="../common/sim.css">
+<style>
+.wrap { display:grid; grid-template-columns: 260px 1fr; gap:12px; align-items:start; }
+@media (max-width:640px) { .wrap { grid-template-columns:1fr; } }
+ul.tree, ul.tree ul { list-style:none; margin:0; padding-left:16px; }
+ul.tree { padding-left:0; font-family:Consolas,"JetBrains Mono",monospace; font-size:13px; }
+ul.tree li { margin:0; line-height:1.35; }
+.d { cursor:pointer; padding:0 6px; border-radius:4px; border:2px solid transparent; display:inline-block; }
+.d:hover { background:var(--soft); }
+.d.here { background:var(--accent); color:#fff; }
+.d.tgt { border-color:var(--warn); }
+.d.home::after { content:" ← ~"; color:var(--warn); font-size:11px; }
+.d.here.home::after { color:#ffe0b2; }
+.term { background:#1e1e1e; color:#e0e0e0; font-family:Consolas,monospace; font-size:13px; padding:6px 8px; border-radius:6px; white-space:pre-wrap; height:150px; overflow-y:auto; }
+.term .p { color:#8bc34a; } .term .e { color:#ef9a9a; }
+.cmdrow { display:flex; gap:6px; margin-top:6px; }
+.cmdrow input { flex:1; font-family:Consolas,monospace; }
+.kv td:first-child { white-space:nowrap; font-weight:600; background:#f5f7fa; }
+.kv td { text-align:left !important; font-family:Consolas,monospace; }
+</style>
+</head>
+<body>
+<h1>路径导航：绝对路径与相对路径</h1>
+<div class="sub">左边是一棵简化的 Linux 目录树，蓝色是你“现在所在”的目录。点击任意目录，看从这里到那里的绝对路径和相对路径；也可以在终端里输入 <code>cd</code> 命令走过去。下方的“闯关”会出题考你。</div>
+<div class="wrap">
+  <div class="box"><h2>目录树</h2><ul class="tree" id="tree"></ul></div>
+  <div>
+    <div class="box"><h2>终端</h2>
+      <div class="term" id="term"></div>
+      <div class="cmdrow"><input type="text" id="cmd" placeholder="输入 cd 命令，如 cd /var/log、cd ..、cd ~，也可以用 pwd、ls" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="main" id="go">回车</button></div>
+      <div class="row ex"><span class="lbl">试试：</span><button data-c="cd /var/log">cd /var/log</button><button data-c="cd ..">cd ..</button><button data-c="cd ../..">cd ../..</button><button data-c="cd -">cd -</button><button data-c="cd">cd</button><button data-c="pwd">pwd</button><button data-c="ls">ls</button></div>
+    </div>
+    <div class="box" id="info"><h2>点击左边的一个目录</h2><div class="note">点击后这里会显示：从当前目录到它的绝对路径、相对路径，以及走过去的 cd 命令。</div></div>
+    <div class="box"><h2>闯关：写出路径</h2>
+      <div id="q"></div>
+      <div class="cmdrow"><input type="text" id="ans" placeholder="在这里填路径，例如 ../log" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="main" id="check">提交</button><button id="skip">换一题</button></div>
+      <div class="msg" id="qmsg"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+var T = { "": { bin: {}, etc: { nginx: {}, ssh: {} }, home: { xiaoxu: { xunbao: { linshi: {}, xinghuo: { projects: {} } }, demo: {} }, laoma: {} },
+  opt: { xinghuo: { bin: {} } }, root: {}, tmp: {}, usr: { bin: {}, share: { doc: {} } }, var: { log: { nginx: {}, apt: {} }, www: { html: {} } } } };
+var HOME = "/home/xiaoxu", cwd = HOME, old = null, nodes = {};
+function list(p) { var o = T[""]; if (p !== "/") p.slice(1).split("/").forEach(function (s) { o = o && o[s]; }); return o; }
+function exists(p) { return !!list(p); }
+function build(obj, base, ul) {
+  Object.keys(obj).sort().forEach(function (k) {
+    var p = (base === "/" ? "" : base) + "/" + k, li = document.createElement("li"), s = document.createElement("span");
+    s.className = "d" + (p === HOME ? " home" : ""); s.textContent = k + "/"; s.dataset.p = p; nodes[p] = s;
+    s.addEventListener("click", function () { pick(p); }); li.appendChild(s);
+    var keys = Object.keys(obj[k]); if (keys.length) { var u = document.createElement("ul"); build(obj[k], p, u); li.appendChild(u); }
+    ul.appendChild(li); });
+}
+var tree = document.getElementById("tree"), rootLi = document.createElement("li"), rs = document.createElement("span");
+rs.className = "d"; rs.textContent = "/"; rs.dataset.p = "/"; nodes["/"] = rs; rs.addEventListener("click", function () { pick("/"); });
+rootLi.appendChild(rs); var ru = document.createElement("ul"); build(T[""], "/", ru); rootLi.appendChild(ru); tree.appendChild(rootLi);
+
+function norm(path, from) {
+  if (path === "" || path === "~") return HOME;
+  if (path.indexOf("~/") === 0) path = HOME + path.slice(1);
+  else if (path === "~xiaoxu" || path.indexOf("~xiaoxu/") === 0) path = HOME + path.slice(7);
+  var parts = path[0] === "/" ? [] : (from === "/" ? [] : from.slice(1).split("/"));
+  path.split("/").forEach(function (s) { if (s === "" || s === ".") return; if (s === "..") parts.pop(); else parts.push(s); });
+  return "/" + parts.join("/");
+}
+function rel(from, to) {
+  if (from === to) return ".";
+  var a = from === "/" ? [] : from.slice(1).split("/"), b = to === "/" ? [] : to.slice(1).split("/"), i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  var up = []; for (var j = i; j < a.length; j++) up.push("..");
+  return up.concat(b.slice(i)).join("/");
+}
+function tilde(p) { return p === HOME ? "~" : p.indexOf(HOME + "/") === 0 ? "~" + p.slice(HOME.length) : p; }
+function prompt() { return "xiaoxu@xinghuo:" + tilde(cwd) + "$ "; }
+var term = document.getElementById("term");
+function out(html) { term.innerHTML += html; term.scrollTop = term.scrollHeight; }
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+function refresh() { Object.keys(nodes).forEach(function (p) { nodes[p].classList.toggle("here", p === cwd); }); }
+function run(line) {
+  line = line.trim(); out(esc(line) + "\n");
+  var w = line.split(/\s+/), c = w[0];
+  if (!line) {}
+  else if (c === "pwd") out(cwd + "\n");
+  else if (c === "ls") { var t = w[1] ? norm(w[1], cwd) : cwd, o = list(t);
+    if (!o) out("<span class='e'>ls: cannot access '" + esc(w[1]) + "': No such file or directory</span>\n");
+    else out(Object.keys(o).sort().join("  ") + (Object.keys(o).length ? "\n" : "")); }
+  else if (c === "cd") {
+    var arg = w[1] === undefined ? "" : w[1], dest;
+    if (arg === "-") { if (!old) { out("<span class='e'>bash: cd: OLDPWD not set</span>\n"); } else { dest = old; out(dest + "\n"); } }
+    else { dest = norm(arg, cwd); if (!exists(dest)) { out("<span class='e'>bash: cd: " + esc(arg) + ": No such file or directory</span>\n"); dest = null; } }
+    if (dest) { old = cwd; cwd = dest; refresh(); if (cur) showInfo(cur); } }
+  else if (c === "clear") { term.innerHTML = ""; }
+  else out("<span class='e'>这个练习只支持 cd、pwd、ls 和 clear。完整的模拟终端见“网页模拟终端”。</span>\n");
+  out("<span class='p'>" + esc(prompt()) + "</span>");
+}
+var cur = null;
+function showInfo(p) {
+  var r = rel(cwd, p);
+  document.getElementById("info").innerHTML = "<h2>目标：" + (p === "/" ? "/" : p.split("/").pop() + "/") + "</h2><table class='t kv'>" +
+    "<tr><td>当前所在</td><td>" + cwd + "</td></tr><tr><td>绝对路径</td><td>" + p + "（从根目录 / 开始，在哪里用都一样）</td></tr>" +
+    "<tr><td>相对路径</td><td>" + r + "（从当前目录出发" + (r.indexOf("..") === 0 ? "，每个 .. 表示上一级" : "") + "）</td></tr>" +
+    (tilde(p) !== p ? "<tr><td>用 ~ 写</td><td>" + tilde(p) + "（~ 代表家目录 " + HOME + "）</td></tr>" : "") +
+    "</table><div class='row'><button class='main' id='walk'>走过去：cd " + (r.length <= p.length ? r : p) + "</button></div>";
+  document.getElementById("walk").addEventListener("click", function () { run("cd " + (r.length <= p.length ? r : p)); });
+}
+function pick(p) { Object.keys(nodes).forEach(function (k) { nodes[k].classList.remove("tgt"); }); nodes[p].classList.add("tgt"); cur = p; showInfo(p); }
+var cmd = document.getElementById("cmd");
+function submit() { run(cmd.value); cmd.value = ""; cmd.focus(); }
+document.getElementById("go").addEventListener("click", submit);
+cmd.addEventListener("keydown", function (e) { if (e.key === "Enter") submit(); });
+document.querySelectorAll("[data-c]").forEach(function (b) { b.addEventListener("click", function () { run(b.dataset.c); }); });
+out("<span class='p'>" + esc(prompt()) + "</span>"); refresh();
+
+// 闯关
+var all = Object.keys(nodes), q = null, n = 0, ok = 0;
+function ask() {
+  var a, b, mode; do { a = all[Math.floor(Math.random() * all.length)]; b = all[Math.floor(Math.random() * all.length)]; } while (a === b || a === "/");
+  mode = Math.random() < 0.35 ? "abs" : "rel"; q = { from: a, to: b, mode: mode };
+  document.getElementById("q").innerHTML = "第 " + (n + 1) + " 题（已答对 " + ok + " 题）：你现在在 <code>" + a + "</code>，要去 <code>" + b + "</code>，请写出它的<b>" + (mode === "abs" ? "绝对路径" : "相对路径") + "</b>。";
+  document.getElementById("ans").value = ""; document.getElementById("qmsg").innerHTML = "";
+}
+function check() {
+  var v = document.getElementById("ans").value.trim().replace(/\/+$/, "") || "", m = document.getElementById("qmsg");
+  if (!v) { m.innerHTML = "<span class='bad'>还没有填。</span>"; return; }
+  var isAbs = v[0] === "/" || v[0] === "~", dest = norm(v, q.from); n++;
+  if (q.mode === "rel" && isAbs) { m.innerHTML = "<span class='bad'>这是绝对路径（以 / 或 ~ 开头）。</span>题目要相对路径，参考答案：<code>" + rel(q.from, q.to) + "</code>"; }
+  else if (q.mode === "abs" && !isAbs) { m.innerHTML = "<span class='bad'>绝对路径必须以 / 开头。</span>参考答案：<code>" + q.to + "</code>"; }
+  else if (dest === q.to) { ok++; m.innerHTML = "<span class='ok'>正确！</span>" + (q.mode === "rel" ? "最短写法是 <code>" + rel(q.from, q.to) + "</code>。" : "") + " 3 秒后出下一题。"; setTimeout(ask, 3000); return; }
+  else { m.innerHTML = "<span class='bad'>不对，</span>你的路径会走到 <code>" + dest + "</code>。参考答案：<code>" + (q.mode === "rel" ? rel(q.from, q.to) : q.to) + "</code>"; }
+}
+document.getElementById("check").addEventListener("click", check);
+document.getElementById("ans").addEventListener("keydown", function (e) { if (e.key === "Enter") check(); });
+document.getElementById("skip").addEventListener("click", ask);
+ask();
+})();
+</script>
+<script src="../common/sim.js"></script>
+</body>
+</html>

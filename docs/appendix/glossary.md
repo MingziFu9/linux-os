@@ -36,6 +36,23 @@ description: 本书主要术语的中英文名称、简明定义和例子，按�
 
 | 术语 | 英文 | 定义 | 例子 |
 |---|---|---|---|
+| <span id="g-命令行"></span>命令行 | Command Line Interface, CLI | 通过输入文字命令来操作计算机的界面方式，与用鼠标点击的图形界面相对 | 在终端里输入 ls 列出文件 |
+| <span id="g-bash"></span>bash | Bourne Again SHell | GNU 项目开发的 Shell，Ubuntu 和 openEuler 默认使用的命令解释器 | echo $SHELL 显示 /bin/bash |
+| <span id="g-选项"></span>选项 | Option | 写在命令名后面、用来调整命令行为的部分，一般以 - 或 -- 开头 | ls -l 中的 -l |
+| <span id="g-参数"></span>参数 | Argument | 命令要处理的对象，如文件名或目录名 | ls -l /etc 中的 /etc |
+| <span id="g-内置命令"></span>内置命令 | Shell Builtin | bash 自带的命令，不是独立的程序文件，用 help 查看帮助 | cd、pwd、history、alias |
+| <span id="g-man-手册"></span>man 手册 | Manual Page | Linux 自带的命令和配置文件说明书，按章节编排，用 man 命令查看 | man ls、man 5 passwd |
+| <span id="g-根目录"></span>根目录 | Root Directory | Linux 目录树的最顶层，写作 /，所有文件和目录都在它下面 | cd / 进入根目录 |
+| <span id="g-家目录"></span>家目录 | Home Directory | 每个用户专属的目录，普通用户一般是 /home/用户名，简写为 ~ | 小许的家目录是 /home/xiaoxu |
+| <span id="g-工作目录"></span>工作目录 | Working Directory | 用户当前所在的目录，也叫当前目录，用 pwd 查看 | 提示符中冒号后面显示的目录 |
+| <span id="g-绝对路径"></span>绝对路径 | Absolute Path | 从根目录 / 开始写的完整路径，在任何位置使用都指向同一个文件 | /var/log/nginx |
+| <span id="g-相对路径"></span>相对路径 | Relative Path | 从当前目录出发写的路径，不以 / 开头，可以用 . 和 .. | 在 /var 下，log/nginx 指 /var/log/nginx |
+| <span id="g-隐藏文件"></span>隐藏文件 | Hidden File | 名字以点开头的文件或目录，ls 默认不显示，要用 ls -a 查看 | .bashrc、.profile |
+| <span id="g-Tab-补全"></span>Tab 补全 | Tab Completion | 输入命令或路径的前几个字母后按 Tab 键，由 Shell 自动补全剩余部分 | 输入 cd /va 按 Tab 变成 cd /var/ |
+| <span id="g-命令历史"></span>命令历史 | Command History | Shell 记录用户输入过的命令，可以翻出来重复执行 | 按 ↑ 键、history、!25 |
+| <span id="g-别名"></span>别名 | Alias | 给一条命令起的简短替代名字，用 alias 定义 | Ubuntu 中 ll 是 ls -alF 的别名 |
+| <span id="g-环境变量"></span>环境变量 | Environment Variable | Shell 和程序使用的带名字的设置项，用 $名字 取出它的值 | $HOME、$PATH、$LANG |
+| <span id="g-PATH"></span>PATH | PATH | 保存命令查找目录的环境变量，各目录用冒号隔开，Shell 按顺序在其中查找命令 | /usr/local/bin:/usr/bin:/bin |
 
 ## 第 3 章 文件与目录管理
 
