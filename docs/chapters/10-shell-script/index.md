@@ -1017,7 +1017,7 @@ done
 | 4 服务 | `sed "s#/home/xiaoxu#/home/$APP_USER#g"` 把服务文件里的用户名换成实际用户，再写到 `/etc/systemd/system/` |
 | 5 Nginx | `ln -sf` 建链接（已存在就覆盖），`nginx -t` 失败时 `set -e` 会让脚本停下 |
 | 6 防火墙 | `ufw --force enable`：不再询问 y/n |
-| 7 定时任务 | 把脚本装到 `/usr/local/bin/`，用 `cat > /etc/cron.d/xinghuo <<CRON …… CRON` 写定时任务文件（`<<` 叫 Here Document，把两个 CRON 之间的多行内容作为输入） |
+| 7 定时任务 | 把脚本装到 `/usr/local/bin/`，用 `cat > /etc/cron.d/xinghuo << CRON …… CRON` 写定时任务文件（`<<` 叫 Here Document，把两个 CRON 之间的多行内容作为输入） |
 | 8 验证 | `curl -fs` 访问失败时输出“[失败]”并 `exit 1`；最后运行巡检脚本 |
 
 完整的脚本请打开随书源码阅读，每段都有注释。读完试着回答：哪些步骤重复运行时会跳过？哪些会重新做一遍，为什么重新做也没关系？

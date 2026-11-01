@@ -2,7 +2,7 @@
 
 用法：python tools/make_mock_exam.py   （可重复运行）
 
-题型和分值按期末开卷考试：单选 20 题 × 2 分，多选 5 题 × 4 分，判断 10 题 × 1 分，简答 2 题 × 10 分，实操 1 题 × 10 分，共 100 分。
+题型和分值按期末闭卷考试：单选 20 题 × 2 分，多选 5 题 × 4 分，判断 10 题 × 1 分，简答 2 题 × 10 分，实操 1 题 × 10 分，共 100 分。
 抽题规则写在 PAPERS 里：(章号, 题型, 本章第几题)。
 """
 import re
@@ -52,18 +52,18 @@ def renumber(block, n):
 # (章, 题型, 本章第几题)
 PAPERS = {
     "模拟卷一": {
-        "single": [(c, "single", 1) for c in range(1, 10)] + [(c, "single", 2) for c in range(1, 10)] + [(5, "single", 3), (6, "single", 3)],
+        "single": [(c, "single", 1) for c in range(1, 11)] + [(c, "single", 2) for c in range(1, 11)],
         "multi": [(c, "multi", 1) for c in (1, 3, 5, 7, 9)],
-        "judge": [(c, "judge", 1) for c in range(1, 10)] + [(5, "judge", 2)],
-        "short": [(5, "short", 1), (9, "short", 2)],
-        "practice": [(6, "practice", 1)],
+        "judge": [(c, "judge", 1) for c in range(1, 11)],
+        "short": [(5, "short", 1), (9, "short", 1)],
+        "practice": [(10, "practice", 1)],
     },
     "模拟卷二": {
-        "single": [(c, "single", 4) for c in range(1, 10)] + [(c, "single", 5) for c in range(1, 10)] + [(7, "single", 6), (8, "single", 6)],
-        "multi": [(c, "multi", 2) for c in (2, 4, 6, 8, 9)],
-        "judge": [(c, "judge", 3) for c in range(1, 10)] + [(7, "judge", 4)],
-        "short": [(7, "short", 1), (9, "short", 1)],
-        "practice": [(3, "practice", 1)],
+        "single": [(c, "single", 4) for c in range(1, 11)] + [(c, "single", 6) for c in range(1, 11)],
+        "multi": [(c, "multi", 2) for c in (2, 4, 6, 8, 10)],
+        "judge": [(c, "judge", 3) for c in range(1, 11)],
+        "short": [(7, "short", 1), (8, "short", 2)],
+        "practice": [(9, "practice", 1)],
     },
 }
 
@@ -71,14 +71,14 @@ PAPERS = {
 def main():
     dirs = chapter_dirs()
     bank = {c: parse(c, d) for c, d in dirs.items()}
-    lines = ["---", "title: 在线模拟卷", "description: 按期末开卷考试的题型和分值，从各章课后练习中组成的两套在线模拟卷，可以直接作答并查看解析", "---", "",
+    lines = ["---", "title: 在线模拟卷", "description: 按期末闭卷考试的题型和分值，从各章课后练习中组成的两套在线模拟卷，可以直接作答并查看解析", "---", "",
              "# 在线模拟卷", "",
-             "本课程期末为开卷考试，题目侧重理解和应用。下面两套模拟卷按期末考试的题型和分值，从各章课后练习中抽题组成，覆盖全书 9 章：",
+             "本课程期末为闭卷考试，重点是常用命令、基本概念和排错思路。下面两套模拟卷按期末考试的题型和分值，从各章课后练习中抽题组成，覆盖全书 10 章：",
              "", "| 题型 | 题数 | 每题分值 | 合计 |", "|---|---|---|---|"]
     for t, (name, score) in NAMES.items():
         k = len(PAPERS["模拟卷一"][t])
         lines.append(f"| {name[2:]} | {k} | {score} | {k * score} |")
-    lines += ["", "建议限时 90 分钟，先独立做完一整套，再展开“答案与解析”核对。简答题和实操题按参考答案的要点自评。实操题要在电脑上运行代码完成。选择题和判断题可以直接点击作答；每道题解析下方的“回看”链接可以跳回对应章节复习。", ""]
+    lines += ["", "建议限时 90 分钟，先独立做完一整套，再展开“答案与解析”核对。简答题和实操题按参考答案的要点自评。实操题先在纸上写出命令或脚本，再到 Ubuntu 里运行验证。选择题和判断题可以直接点击作答；每道题解析下方的“回看”链接可以跳回对应章节复习。", ""]
     for paper, spec in PAPERS.items():
         lines += [f"## {paper}", ""]
         for t, (name, score) in NAMES.items():
