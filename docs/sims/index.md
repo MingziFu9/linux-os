@@ -21,6 +21,8 @@ description: 本书配套的交互动画，可以在浏览器里直接操作，�
 | 第 5 章 | [权限计算器](perm-calc/index.md) | 勾选 rwx 九个格子和特殊位，看字母写法、数字写法和 chmod 命令同时变化；输入 754 反推格子；“算一算”练闭卷常考的换算题 |
 | 第 5 章 | [谁能打开这个文件](who-can/index.md) | 选文件和用户，看 Linux 按“root → 属主 → 属组 → 其他人”的顺序判断权限，只用第一组对上的权限；含目录 r、w、x 的区别和属主权限反而更少的怪例子 |
 | 第 6 章 | [依赖关系树](deps-tree/index.md) | 用 apt 装上 tree、htop、nginx、python3-venv，看自动拉来哪些依赖；卸载后哪些包变成“没人用”，再用 autoremove 清理 |
+| 第 7 章 | [crontab 翻译器](cron-translator/index.md) | 填写 cron 的五个时间字段，马上翻译成中文并列出接下来 5 次执行时间；附“中文写成 cron 表达式”练习 |
+| 第 7 章 | [进程状态与信号](proc-states/index.md) | 用模拟训练脚本体验前台、后台、暂停和结束四种状态，比较 Ctrl+C、kill、kill -9、关闭终端和 nohup 的效果 |
 <!-- sims:end -->
 
 其中**网页模拟终端**是全书通用的练习工具，第 1～5 章的“跟我做”都可以先在里面练。

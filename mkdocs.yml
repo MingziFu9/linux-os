@@ -60,6 +60,8 @@ nav:
     - "权限计算器": sims/perm-calc/index.md
     - "谁能打开这个文件": sims/who-can/index.md
     - "依赖关系树": sims/deps-tree/index.md
+    - "crontab 翻译器": sims/cron-translator/index.md
+    - "进程状态与信号": sims/proc-states/index.md
   - 学习图谱: learning-graph/index.md
   - 常见问题: faq/index.md
   - "在线模拟卷": mock-exam.md

@@ -111,6 +111,14 @@ description: 本书主要术语的中英文名称、简明定义和例子，按�
 
 | 术语 | 英文 | 定义 | 例子 |
 |---|---|---|---|
+| <span id="g-进程"></span>进程 | Process | 正在运行的程序，系统为它分配内存、CPU 时间等资源，用 PID 编号 | 运行中的 python3 train_sim.py |
+| <span id="g-PID"></span>PID | Process ID | 进程编号（Process ID），系统用它区分进程；systemd 的 PID 是 1 | kill 4448 中的 4448 |
+| <span id="g-作业"></span>作业 | Job | 在当前终端里启动的任务，Shell 给它编作业号，可以用 jobs、fg、bg 管理前台和后台 | [1] 4448 中的 [1] |
+| <span id="g-信号"></span>信号 | Signal | 系统发给进程的通知，如 SIGTERM 请进程结束、SIGKILL 强制结束、SIGHUP 终端断开 | kill -9 发送 SIGKILL |
+| <span id="g-服务"></span>服务 | Service | 在后台长期运行、不需要人操作的程序，如 nginx、ssh、cron，由 systemd 统一启动和管理 | nginx.service |
+| <span id="g-systemd"></span>systemd | systemd | 现代 Linux 的初始化系统和服务管理器，PID 为 1，负责开机启动各项服务，命令是 systemctl | systemctl status nginx |
+| <span id="g-单元文件"></span>单元文件 | Unit File | systemd 管理对象的配置文件，服务的单元文件以 .service 结尾，写明怎样启动、以谁的身份运行、何时启动 | /etc/systemd/system/xinghuo.service |
+| <span id="g-cron"></span>cron | cron | 按时间表定时执行任务的服务，每个用户的任务写在 crontab 中，时间由分、时、日、月、周五个字段表示 | 0 2 * * * 表示每天凌晨 2 点 |
 
 ## 第 8 章 磁盘、文件系统与系统监控
 

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>进程状态与信号</title>
+<link rel="stylesheet" href="../common/sim.css">
+<style>
+svg { width:100%; height:auto; max-height:300px; }
+.st rect { fill:#fafafa; stroke:#cfd8dc; stroke-width:2; rx:10; }
+.st.on rect { fill:var(--soft); stroke:var(--accent); stroke-width:3; }
+.st text { font-size:14px; text-anchor:middle; }
+.st .s2 { font-size:11px; fill:#78909c; }
+.ar { stroke:#90a4ae; stroke-width:1.6; fill:none; marker-end:url(#arw); }
+.ar.hot { stroke:var(--warn); stroke-width:3; }
+.al { font-size:11px; fill:#546e7a; }
+.term { background:#1e1e1e; color:#e0e0e0; font-family:Consolas,monospace; font-size:12.5px; padding:8px; border-radius:6px; white-space:pre-wrap; height:230px; overflow-y:auto; }
+.term .p { color:#81c784; } .term .e { color:#ffd54f; } .term .k { color:#ef9a9a; }
+.acts button { margin:2px; }
+.info td { font-family:Consolas,monospace; }
+</style>
+</head>
+<body>
+<h1>进程状态与信号：前台、后台、暂停和结束</h1>
+<div class="sub">用模拟训练脚本 <code>train_sim.py</code> 做实验：点下面的按钮，看进程在状态图里怎样移动，终端里出现什么提示。终端提示都来自编者在 Ubuntu 24.04 上的实测。注意 <code>kill</code>（礼貌地请它走，它会先保存检查点）和 <code>kill -9</code>（强制拖走，来不及保存）的区别。</div>
+<div class="row acts" id="acts"></div>
+<div class="grid2">
+  <div class="box"><h2>状态图</h2>
+  <svg viewBox="0 0 440 290" id="svg">
+    <defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#90a4ae"/></marker></defs>
+    <path class="ar" id="a-fg-stop" d="M120,78 L120,178"/>
+    <path class="ar" id="a-stop-bg" d="M175,205 Q260,205 300,108"/>
+    <path class="ar" id="a-bg-fg" d="M265,48 L180,48"/>
+    <path class="ar" id="a-stop-fg" d="M100,178 L100,78"/>
+    <path class="ar" id="a-fg-end" d="M60,60 Q10,260 300,250"/>
+    <path class="ar" id="a-bg-end" d="M360,90 L360,225"/>
+    <path class="ar" id="a-stop-end" d="M180,225 L295,240"/>
+    <text class="al" x="126" y="130">Ctrl+Z</text>
+    <text class="al" x="40" y="130">fg</text>
+    <text class="al" x="236" y="190">bg</text>
+    <text class="al" x="205" y="40">fg</text>
+    <text class="al" x="366" y="160">kill / kill -9</text>
+    <text class="al" x="62" y="262">Ctrl+C</text>
+    <text class="al" x="210" y="226">kill -9</text>
+    <g class="st" id="s-fg"><rect x="40" y="20" width="140" height="58"/><text x="110" y="45">前台运行</text><text class="s2" x="110" y="64">STAT R+ · 占着终端</text></g>
+    <g class="st" id="s-bg"><rect x="265" y="20" width="160" height="70"/><text x="345" y="45">后台运行</text><text class="s2" x="345" y="64">STAT R · 终端能继续用</text><text class="s2" x="345" y="80" id="nohupTag"></text></g>
+    <g class="st" id="s-stop"><rect x="40" y="178" width="140" height="58"/><text x="110" y="203">暂停</text><text class="s2" x="110" y="222">STAT T · 不占 CPU</text></g>
+    <g class="st" id="s-end"><rect x="295" y="225" width="130" height="58"/><text x="360" y="250">已结束</text><text class="s2" x="360" y="269" id="endWhy">进程不存在了</text></g>
+  </svg></div>
+  <div class="box"><h2>终端</h2><div class="term" id="term"></div>
+    <table class="t info"><tr><th>PID</th><th>状态</th><th>已训练</th><th>检查点</th></tr><tr><td id="iPid">—</td><td id="iSt">—</td><td id="iEp">—</td><td id="iCk">—</td></tr></table></div>
+</div>
+<div class="msg" id="msg"></div>
+<script>
+(function () {
+var st, pid, ep, ck, nohup, timer, fgStart, nextPid = 4448, lines;
+var P = "<span class='p'>xiaoxu@xinghuo:~/xinghuo/app$</span> ";
+var CMD = "python3 train_sim.py 100 2";
+function out(h) { lines.push(h); var t = document.getElementById("term"); t.innerHTML = lines.join("\n"); t.scrollTop = t.scrollHeight; }
+function msg(h) { document.getElementById("msg").innerHTML = h; }
+function hot(id) { document.querySelectorAll(".ar").forEach(function (a) { a.classList.toggle("hot", a.id === id); }); }
+function tick() { if (st === "fg" || st === "bg") { ep++; if (st === "fg" || fgStart) out("epoch " + (ep < 10 ? " " : "") + ep + "/100  loss=" + (0.69 * Math.exp(-ep / 6) + 0.06).toFixed(4)); render(); } }
+function start(mode) {
+  pid = nextPid; nextPid += 61; ep = 0; ck = "—"; nohup = mode === "nohup"; fgStart = mode === "fg";
+  if (mode === "fg") { out(P + CMD); out("开始训练：共 100 轮，PID " + pid); st = "fg"; msg("程序在<b>前台</b>运行：输出直接打在屏幕上，终端被它占住，敲别的命令没反应。"); }
+  else if (mode === "bg") { out(P + CMD + " > train.log &"); out("[1] " + pid); st = "bg"; msg("末尾加 <code>&amp;</code> 就在<b>后台</b>运行。<code>[1]</code> 是作业号，<code>" + pid + "</code> 是 PID；输出重定向到了 train.log，终端可以继续用。"); }
+  else { out(P + "nohup " + CMD + " > train.log 2>&1 &"); out("[1] " + pid); st = "bg"; msg("用 <code>nohup</code> 启动的后台进程，关掉终端也不会被结束，适合跑几个小时的训练。"); }
+  clearInterval(timer); timer = setInterval(tick, 1200); render();
+}
+function end(why, text, saved) { st = "end"; clearInterval(timer); if (saved) ck = "epoch=" + ep; document.getElementById("endWhy").textContent = why; if (text) out(text); render(); }
+var A = {
+  fg0: ["▶ 前台启动", function () { return st === "none" || st === "end"; }, function () { hot(""); start("fg"); }],
+  bg0: ["▶ 后台启动（&）", function () { return st === "none" || st === "end"; }, function () { hot(""); start("bg"); }],
+  nh0: ["▶ nohup 后台启动", function () { return st === "none" || st === "end"; }, function () { hot(""); start("nohup"); }],
+  cz: ["Ctrl+Z 暂停", function () { return st === "fg"; }, function () { out("^Z"); out("[1]+  Stopped                 " + CMD); st = "stop"; hot("a-fg-stop"); msg("<b>Ctrl+Z</b> 发送 SIGTSTP 信号，进程<b>暂停</b>（ps 里 STAT 是 T），不再占 CPU，训练轮数停住不动。"); render(); }],
+  bg: ["bg 转到后台继续", function () { return st === "stop"; }, function () { out(P + "bg"); out("[1]+ " + CMD + " &"); st = "bg"; hot("a-stop-bg"); msg("<b>bg</b> 让暂停的作业在<b>后台</b>继续跑。注意：它的输出没有重定向，还会打到屏幕上，和你敲的命令混在一起。"); render(); }],
+  fg: ["fg 调回前台", function () { return st === "stop" || st === "bg"; }, function () { hot(st === "stop" ? "a-stop-fg" : "a-bg-fg"); out(P + "fg"); out(CMD); st = "fg"; msg("<b>fg</b> 把作业调回<b>前台</b>，又占住终端了。"); render(); }],
+  jobs: ["jobs 看作业", function () { return true; }, function () { out(P + "jobs"); if (st === "fg") out("（前台被占着，敲不了命令）"); else if (st === "bg" && !nohup) out("[1]+  Running                 " + CMD + " > train.log &"); else if (st === "bg") out("[1]+  Running                 nohup " + CMD + " > train.log 2>&1 &"); else if (st === "stop") out("[1]+  Stopped                 " + CMD); msg("<code>jobs</code> 只列出<b>当前终端</b>启动的作业；看全系统的进程用 <code>ps aux</code>。"); }],
+  ps: ["ps 看进程", function () { return st !== "fg"; }, function () { out(P + "ps -o pid,stat,cmd -C python3"); out("    PID STAT CMD"); if (st === "bg" || st === "stop") out("   " + pid + " " + (st === "stop" ? "T   " : "R   ") + " " + CMD); msg("STAT 一列：<b>R</b> 运行，<b>S</b> 睡眠（等待中，比如网页服务在等请求），<b>T</b> 暂停，<b>Z</b> 僵尸（已结束但父进程还没收尸）。" + (st === "end" ? "进程已经结束，所以只剩表头。" : "")); }],
+  cc: ["Ctrl+C 中断", function () { return st === "fg"; }, function () { hot("a-fg-end"); end("Ctrl+C（SIGINT）", "^C收到信号 SIGINT，已保存检查点 checkpoint.txt（第 " + ep + " 轮），退出。", true); msg("<b>Ctrl+C</b> 发送 SIGINT 信号给前台进程。train_sim.py 收到后先保存检查点再退出。"); }],
+  kill: ["kill " , function () { return st === "bg" || st === "stop"; }, function () { out(P + "kill " + pid); if (st === "stop") { msg("暂停的进程收不到 SIGTERM 的处理机会，要先 <code>bg</code> 或 <code>fg</code> 让它继续，或者 <code>kill -9</code>。（真实系统中信号会排队，等进程继续时立即处理。）"); return; }
+    hot("a-bg-end"); var det = nohup === "detached"; end("kill（SIGTERM）", "", true); if (!det) out(P), out("[1]+  Done                    " + (nohup ? "nohup " : "") + CMD + (nohup ? " > train.log 2>&1" : " > train.log")); msg("<b>kill PID</b> 默认发送 SIGTERM（15 号），相当于<b>礼貌地请它走</b>：程序可以先保存数据再退出。看 train.log 最后一行：<code>收到信号 SIGTERM，已保存检查点 checkpoint.txt（第 " + ep + " 轮），退出。</code>"); }],
+  k9: ["kill -9", function () { return st === "bg" || st === "stop"; }, function () { out(P + "kill -9 " + pid); hot(st === "stop" ? "a-stop-end" : "a-bg-end"); var det9 = nohup === "detached"; end("kill -9（SIGKILL）", "", false); if (!det9) out(P), out("[1]+  Killed                  " + (nohup ? "nohup " : "") + CMD + (nohup ? " > train.log 2>&1" : " > train.log")); msg("<b>kill -9</b> 发送 SIGKILL，<b>强制拖走</b>：程序没有任何机会保存，检查点没有更新。只有 <code>kill</code> 不管用时才用它。"); }],
+  hup: ["关闭终端", function () { return st === "bg" || st === "stop" || st === "fg"; }, function () {
+    if (nohup && st === "bg") { lines = []; out("（终端关掉了，重新打开一个）"); out(P + "pgrep -a python3"); out(pid + " " + CMD); msg("用 <code>nohup</code> 启动的进程忽略了 SIGHUP 信号，终端关掉后照样在跑，训练轮数还在增加。只是它不再属于新终端的作业，<code>jobs</code> 看不到它，要用 <code>ps</code> 或 <code>pgrep</code> 找。"); nohup = "detached"; render(); return; }
+    hot(st === "bg" ? "a-bg-end" : st === "fg" ? "a-fg-end" : "a-stop-end"); end("关闭终端（SIGHUP）", "", false); lines = []; out("（终端关掉了，重新打开一个）"); out(P + "pgrep -a python3"); out(P); msg("关闭终端时，系统给这个终端里的作业发送 <b>SIGHUP</b>（挂断）信号，普通方式启动的进程<b>随之结束</b>，连检查点都来不及保存。要让训练在退出后继续跑，用 <code>nohup</code>（或第 7.9 节的 tmux）。"); }]
+};
+function render() {
+  ["fg", "bg", "stop", "end"].forEach(function (s) { document.getElementById("s-" + s).classList.toggle("on", st === s); });
+  document.getElementById("nohupTag").textContent = nohup && st === "bg" ? (nohup === "detached" ? "nohup · 已脱离终端" : "nohup 启动") : "";
+  document.getElementById("iPid").textContent = st === "none" ? "—" : pid;
+  document.getElementById("iSt").textContent = { none: "—", fg: "R+", bg: "R", stop: "T", end: "已结束" }[st];
+  document.getElementById("iEp").textContent = st === "none" ? "—" : ep + " 轮";
+  document.getElementById("iCk").textContent = ck;
+  var box = document.getElementById("acts"); box.innerHTML = "";
+  Object.keys(A).forEach(function (k) { var b = document.createElement("button"); b.textContent = k === "kill" ? "kill " + (pid || "PID") : k === "k9" ? "kill -9 " + (pid || "PID") : A[k][0]; b.disabled = !A[k][1](); if (k.slice(-1) === "0") b.className = "main"; b.onclick = A[k][2]; box.appendChild(b); });
+}
+function reset() { st = "none"; pid = 0; ep = 0; ck = "—"; nohup = false; lines = []; out(P); msg("先点一个“启动”按钮。"); hot(""); render(); }
+reset();
+})();
+</script>
+<script src="../common/sim.js"></script>
+</body>
+</html>

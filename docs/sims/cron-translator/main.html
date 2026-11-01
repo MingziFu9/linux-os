@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>crontab 翻译器</title>
+<link rel="stylesheet" href="../common/sim.css">
+<style>
+.fields { display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; max-width:560px; }
+.fields input { width:100%; min-width:0; text-align:center; font-family:Consolas,monospace; font-size:20px; padding:6px 2px; }
+.fields .lab { text-align:center; font-size:12px; color:var(--muted); }
+.fields input.err { border-color:var(--neg); background:#ffebee; }
+.line { font-family:Consolas,monospace; background:#263238; color:#c5e1a5; padding:6px 10px; border-radius:6px; display:inline-block; margin-top:6px; font-size:14px; }
+.zh { font-size:17px; font-weight:bold; color:var(--accent); margin:6px 0; }
+.parts li { font-size:13.5px; margin:2px 0; }
+.runs li { font-family:Consolas,monospace; font-size:13.5px; }
+.warnbox { background:#fff3e0; border-left:4px solid var(--warn); padding:6px 10px; font-size:13px; margin-top:6px; }
+#cmd { width:100%; font-family:Consolas,monospace; }
+</style>
+</head>
+<body>
+<h1>crontab 翻译器：五个时间字段是什么意思</h1>
+<div class="sub">在五个格子里填时间（分 时 日 月 周），下面马上翻译成中文，并列出从 2026-11-01（星期日）14:00 起接下来 5 次执行的时间。写法：<code>*</code> 任意，<code>5</code> 具体值，<code>1,15</code> 列表，<code>1-5</code> 范围，<code>*/10</code> 每隔 10。</div>
+<div class="row ex"><span class="lbl">常用：</span>
+<button data-c="0 2 * * *">每天凌晨 2 点</button><button data-c="*/10 * * * *">每 10 分钟</button><button data-c="0 9 * * 1-5">工作日 9 点</button><button data-c="30 3 * * 0">每周日 3:30</button><button data-c="0 0 1 * *">每月 1 号 0 点</button><button data-c="0 8,20 * * *">每天 8 点和 20 点</button><button data-c="* 2 * * *">常见错误：* 2 * * *</button></div>
+<div class="box">
+  <div class="fields">
+    <div><input id="f0" value="0"><div class="lab">分<br>0-59</div></div>
+    <div><input id="f1" value="2"><div class="lab">时<br>0-23</div></div>
+    <div><input id="f2" value="*"><div class="lab">日<br>1-31</div></div>
+    <div><input id="f3" value="*"><div class="lab">月<br>1-12</div></div>
+    <div><input id="f4" value="*"><div class="lab">周<br>0-7（0 和 7 都是周日）</div></div>
+  </div>
+  <div class="row"><span>命令：</span><input type="text" id="cmd" value="/home/xiaoxu/backup.sh >> /home/xiaoxu/backup.log 2>&1"></div>
+  <div>crontab 里的一行：<br><span class="line" id="line"></span></div>
+</div>
+<div class="grid2">
+  <div class="box"><h2>翻译成中文</h2><div class="zh" id="zh"></div><ul class="parts" id="parts"></ul><div id="warn"></div></div>
+  <div class="box"><h2>接下来 5 次执行</h2><ol class="runs" id="runs"></ol><div class="note">从 2026-11-01 14:00（星期日）开始算。cron 每分钟检查一次，时间对上了就执行。</div></div>
+</div>
+<div class="box"><h2>练一练：把中文写成 cron 表达式</h2><div id="q"></div>
+  <div class="row"><input type="text" id="ans" placeholder="例如 0 2 * * *" autocomplete="off" style="font-family:Consolas,monospace"><button class="main" id="chk">提交</button><button id="nq">换一题</button></div>
+  <div class="msg" id="qmsg"></div></div>
+<script>
+(function () {
+var RANGE = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 7]];
+var NAME = ["分", "时", "日", "月", "周"];
+var WD = ["日", "一", "二", "三", "四", "五", "六", "日"];
+function parse(s, k) { // 返回取值数组，出错返回字符串
+  var lo = RANGE[k][0], hi = RANGE[k][1], set = {};
+  if (!s) return "不能为空";
+  var parts = s.split(",");
+  for (var i = 0; i < parts.length; i++) {
+    var p = parts[i], m = p.match(/^(\*|\d+(?:-\d+)?)(?:\/(\d+))?$/);
+    if (!m) return "“" + p + "”写法不对";
+    var a = lo, b = hi, step = m[2] ? +m[2] : 1;
+    if (m[2] !== undefined && step < 1) return "步长要大于 0";
+    if (m[1] !== "*") { var r = m[1].split("-"); a = +r[0]; b = r.length > 1 ? +r[1] : (m[2] ? hi : a); }
+    if (a < lo || b > hi || a > b) return NAME[k] + "的取值范围是 " + lo + "-" + hi;
+    for (var v = a; v <= b; v += step) set[k === 4 && v === 7 ? 0 : v] = 1;
+  }
+  return Object.keys(set).map(Number).sort(function (x, y) { return x - y; });
+}
+function full(arr, k) { var lo = RANGE[k][0], hi = k === 4 ? 6 : RANGE[k][1]; return arr.length === hi - lo + 1; }
+function stepOf(s) { var m = s.match(/^\*\/(\d+)$/); return m ? +m[1] : 0; }
+function listZh(arr, unit, k) {
+  var out = [], i = 0, lab = function (v) { return k === 4 ? "星期" + WD[v] : v + unit; };
+  while (i < arr.length) { var j = i; while (j + 1 < arr.length && arr[j + 1] === arr[j] + 1) j++;
+    out.push(j - i >= 2 ? lab(arr[i]) + "到" + lab(arr[j]) : (j > i ? lab(arr[i]) + "、" + lab(arr[j]) : lab(arr[i]))); i = j + 1; }
+  return out.join("、");
+}
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function translate(f, raw) {
+  var parts = [];
+  var mAll = full(f[0], 0), hAll = full(f[1], 1), dAll = full(f[2], 2), moAll = full(f[3], 3), wAll = full(f[4], 4);
+  var day = [];
+  if (!moAll) day.push(listZh(f[3], " 月", 3));
+  if (!dAll && !wAll) day.push("每月 " + listZh(f[2], " 号", 2) + "，或者每逢" + listZh(f[4], "", 4));
+  else if (!dAll) day.push("每月 " + listZh(f[2], " 号", 2));
+  else if (!wAll) day.push(raw[4] === "1-5" ? "工作日（星期一到星期五）" : "每逢" + listZh(f[4], "", 4));
+  var time, ms = stepOf(raw[0]), hs = stepOf(raw[1]);
+  if (mAll && hAll) time = "每分钟执行一次";
+  else if (ms && hAll) time = "每隔 " + ms + " 分钟执行一次（每小时的第 " + f[0].join("、") + " 分）";
+  else if (mAll) time = listZh(f[1], " 点", 1) + "的<b>每一分钟</b>都执行（每个小时 60 次）";
+  else if (hAll) time = "每小时的第 " + f[0].join("、") + " 分执行一次";
+  else if (hs && f[0].length === 1) time = "从 " + f[1][0] + " 点起每隔 " + hs + " 小时，在第 " + f[0][0] + " 分执行一次";
+  else if (f[1].length * f[0].length <= 6) { var ts = []; f[1].forEach(function (h) { f[0].forEach(function (m) { ts.push(pad(h) + ":" + pad(m)); }); }); time = ts.join("、") + (ts.length > 1 ? " 各执行一次" : " 执行一次"); }
+  else time = listZh(f[1], " 点", 1) + "，每次在第 " + f[0].join("、") + " 分执行";
+  var zh = day.length ? day.join("的") + "，" + time : (/^(每隔|每分钟|每小时)/.test(time) ? time : "每天 " + time);
+  parts.push("分 <code>" + raw[0] + "</code>：" + (mAll ? "每一分钟" : ms ? "每隔 " + ms + " 分钟" : "第 " + f[0].join("、") + " 分"));
+  parts.push("时 <code>" + raw[1] + "</code>：" + (hAll ? "每个小时" : hs ? "每隔 " + hs + " 小时" : listZh(f[1], " 点", 1)));
+  parts.push("日 <code>" + raw[2] + "</code>：" + (dAll ? "不限" : "每月 " + listZh(f[2], " 号", 2)));
+  parts.push("月 <code>" + raw[3] + "</code>：" + (moAll ? "不限" : listZh(f[3], " 月", 3)));
+  parts.push("周 <code>" + raw[4] + "</code>：" + (wAll ? "不限" : listZh(f[4], "", 4)));
+  var warn = [];
+  if (mAll && !hAll) warn.push("分钟写成 <code>*</code>，这个小时里的<b>每一分钟</b>都会执行，一共 60 次！想每天 2 点执行一次，分钟要写 <code>0</code>：<code>0 2 * * *</code>。");
+  if (!dAll && !wAll) warn.push("“日”和“周”同时限定时，cron 的规则是<b>满足任意一个就执行</b>（不是同时满足）。");
+  if (f[2].some(function (d) { return d > 28; }) && !dAll) warn.push("不是每个月都有 29、30、31 号，那些月份会跳过。");
+  return { zh: zh, parts: parts, warn: warn };
+}
+function nextRuns(f, raw, n) {
+  var dAll = full(f[2], 2), wAll = full(f[4], 4), out = [];
+  var t = new Date(2026, 10, 1, 14, 0, 0);
+  for (var i = 0; i < 60 * 24 * 400 && out.length < n; i++) {
+    var m = t.getMinutes(), h = t.getHours(), d = t.getDate(), mo = t.getMonth() + 1, w = t.getDay();
+    var dOk = f[2].indexOf(d) >= 0, wOk = f[4].indexOf(w) >= 0;
+    var dayOk = (!dAll && !wAll) ? (dOk || wOk) : (dOk && wOk);
+    if (f[0].indexOf(m) >= 0 && f[1].indexOf(h) >= 0 && f[3].indexOf(mo) >= 0 && dayOk) out.push(new Date(t));
+    t = new Date(t.getTime() + 60000);
+  }
+  return out;
+}
+function fmt(t) { return t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate()) + " " + pad(t.getHours()) + ":" + pad(t.getMinutes()) + "（星期" + WD[t.getDay()] + "）"; }
+function read() { var raw = [], f = [], err = null;
+  for (var k = 0; k < 5; k++) { var el = document.getElementById("f" + k), v = el.value.trim(); raw.push(v); var r = parse(v, k);
+    el.classList.toggle("err", typeof r === "string"); if (typeof r === "string") { err = err || NAME[k] + "：" + r; f.push([]); } else f.push(r); }
+  return { raw: raw, f: f, err: err }; }
+function render() {
+  var x = read();
+  document.getElementById("line").textContent = x.raw.join(" ") + " " + document.getElementById("cmd").value;
+  if (x.err) { document.getElementById("zh").innerHTML = "<span class='bad'>" + x.err + "</span>"; document.getElementById("parts").innerHTML = ""; document.getElementById("warn").innerHTML = ""; document.getElementById("runs").innerHTML = ""; return; }
+  var t = translate(x.f, x.raw);
+  document.getElementById("zh").innerHTML = t.zh;
+  document.getElementById("parts").innerHTML = t.parts.map(function (p) { return "<li>" + p + "</li>"; }).join("");
+  document.getElementById("warn").innerHTML = t.warn.map(function (w) { return "<div class='warnbox'>" + w + "</div>"; }).join("");
+  var runs = nextRuns(x.f, x.raw, 5);
+  document.getElementById("runs").innerHTML = runs.length ? runs.map(function (r) { return "<li>" + fmt(r) + "</li>"; }).join("") : "<li>一年内不会执行（比如 2 月 30 号）</li>";
+}
+for (var k = 0; k < 5; k++) document.getElementById("f" + k).addEventListener("input", render);
+document.getElementById("cmd").addEventListener("input", render);
+document.querySelectorAll("[data-c]").forEach(function (b) { b.addEventListener("click", function () { var p = b.dataset.c.split(" "); for (var k = 0; k < 5; k++) document.getElementById("f" + k).value = p[k]; render(); }); });
+render();
+// 练习
+var Q = [["每天凌晨 2 点", "0 2 * * *"], ["每 5 分钟", "*/5 * * * *"], ["每周一早上 8 点半", "30 8 * * 1"], ["每天 12 点和 18 点整", "0 12,18 * * *"], ["工作日（周一到周五）晚上 10 点", "0 22 * * 1-5"], ["每月 1 号凌晨 3 点", "0 3 1 * *"], ["每小时的第 15 分钟", "15 * * * *"], ["每天早上 6 点到 9 点之间，每个整点", "0 6-9 * * *"]];
+var qi = -1, n = 0, ok = 0;
+function key(expr) { var p = expr.trim().split(/\s+/); if (p.length !== 5) return null; var f = []; for (var k = 0; k < 5; k++) { var r = parse(p[k], k); if (typeof r === "string") return null; f.push(r); }
+  return nextRuns(f, p, 40).map(function (t) { return t.getTime(); }).join(","); }
+function ask() { var j; do { j = Math.floor(Math.random() * Q.length); } while (j === qi); qi = j;
+  document.getElementById("q").innerHTML = "第 " + (n + 1) + " 题（答对 " + ok + " 题）：<b>" + Q[qi][0] + "</b>";
+  document.getElementById("ans").value = ""; document.getElementById("qmsg").innerHTML = ""; }
+function check() { var v = document.getElementById("ans").value, k = key(v); n++;
+  if (k === null) { document.getElementById("qmsg").innerHTML = "<span class='bad'>要写满 5 个字段，用空格隔开。</span>"; n--; return; }
+  if (k === key(Q[qi][1])) { ok++; document.getElementById("qmsg").innerHTML = "<span class='ok'>正确！</span>"; setTimeout(ask, 1500); }
+  else document.getElementById("qmsg").innerHTML = "<span class='bad'>不对，</span>参考答案 <code>" + Q[qi][1] + "</code>。把你的答案填进上面的格子，看看它实际是什么时候执行。"; }
+document.getElementById("chk").addEventListener("click", check);
+document.getElementById("ans").addEventListener("keydown", function (e) { if (e.key === "Enter") check(); });
+document.getElementById("nq").addEventListener("click", ask);
+ask();
+})();
+</script>
+<script src="../common/sim.js"></script>
+</body>
+</html>
