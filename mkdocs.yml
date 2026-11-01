@@ -53,6 +53,8 @@ nav:
     - "发行版家族树": sims/distro-tree/index.md
     - "Linux 体系结构洋葱图": sims/linux-layers/index.md
     - "路径导航": sims/path-nav/index.md
+    - "目录结构地图": sims/fhs-map/index.md
+    - "硬链接与软链接": sims/links/index.md
   - 学习图谱: learning-graph/index.md
   - 常见问题: faq/index.md
   - "在线模拟卷": mock-exam.md

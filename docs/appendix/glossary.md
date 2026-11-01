@@ -58,6 +58,14 @@ description: 本书主要术语的中英文名称、简明定义和例子，按�
 
 | 术语 | 英文 | 定义 | 例子 |
 |---|---|---|---|
+| <span id="g-FHS"></span>FHS | Filesystem Hierarchy Standard | 文件系统层次标准，规定 Linux 根目录下各目录的名称和用途 | /etc 放配置、/var/log 放日志 |
+| <span id="g-一切皆文件"></span>一切皆文件 | Everything is a File | Unix/Linux 的设计思想：普通文件、目录、硬件设备、系统信息都以文件的形式出现在目录树上 | 硬盘是 /dev/sda，内存信息是 /proc/meminfo |
+| <span id="g-通配符"></span>通配符 | Wildcard | 在命令中匹配一批文件名的特殊字符，由 Shell 先展开再交给命令 | *.log、train_10??.log、截图[12].png |
+| <span id="g-inode"></span>inode | Index Node | 索引节点，保存文件的类型、权限、所有者、大小、时间和数据位置等信息，每个文件对应一个，文件名不在其中 | ls -i 显示 inode 编号 |
+| <span id="g-硬链接"></span>硬链接 | Hard Link | 指向同一个 inode 的另一个文件名，与原文件完全平等；删除原文件后仍可访问，不能跨分区、不能链接目录 | ln 部署说明.md 硬链接.md |
+| <span id="g-软链接"></span>软链接 | Symbolic Link | 也叫符号链接，一个内容为目标路径的特殊文件，类似快捷方式；原文件删除后失效，可以链接目录 | /bin -> usr/bin |
+| <span id="g-打包"></span>打包 | Archive | 把多个文件和目录合成一个文件，便于传输和备份，大小基本不变 | tar -cf b.tar xinghuo |
+| <span id="g-压缩"></span>压缩 | Compression | 用算法减小文件占用的空间，常用 gzip、bzip2、xz 和 zip | tar -czvf b.tar.gz xinghuo |
 
 ## 第 4 章 文本查看、编辑与处理
 

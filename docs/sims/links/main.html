@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>硬链接与软链接</title>
+<link rel="stylesheet" href="../common/sim.css">
+<style>
+svg { width:100%; height:auto; display:block; max-width:720px; margin:auto; }
+.name rect { fill:#fff; stroke:#3f51b5; stroke-width:2; rx:6; }
+.name.soft rect { stroke:#00897b; stroke-dasharray:5 3; }
+.name.gone rect { stroke:#bdbdbd; fill:#fafafa; } .name.gone text { fill:#bdbdbd; text-decoration:line-through; }
+.name text, .ino text { font-size:13px; text-anchor:middle; font-family:Consolas,"Microsoft YaHei",monospace; }
+.ino rect { fill:#fff8e1; stroke:#ef6c00; stroke-width:2; rx:8; }
+.ino.freed rect { fill:#eceff1; stroke:#b0bec5; } .ino.freed text { fill:#90a4ae; }
+.ar { stroke:#3f51b5; stroke-width:2; fill:none; marker-end:url(#a1); }
+.ar.soft { stroke:#00897b; stroke-dasharray:6 4; marker-end:url(#a2); }
+.ar.broken { stroke:#e53935; }
+.term { background:#1e1e1e; color:#e0e0e0; font-family:Consolas,monospace; font-size:12.5px; padding:6px 8px; border-radius:6px; white-space:pre-wrap; height:170px; overflow-y:auto; }
+.term .e { color:#ef9a9a; } .term .p { color:#8bc34a; }
+</style>
+</head>
+<body>
+<h1>硬链接与软链接：删掉原文件会怎样？</h1>
+<div class="sub">文件名只是一个“标签”，真正的内容和属性存在 inode（索引节点）里。硬链接是给同一个 inode 再贴一个标签；软链接是一个新文件，里面只记着“原文件的名字”，像 Windows 的快捷方式。按顺序点下面的按钮。</div>
+<div class="row ex">
+  <button data-a="hard">① 建硬链接 ln</button>
+  <button data-a="soft">② 建软链接 ln -s</button>
+  <button data-a="edit">③ 通过硬链接改内容</button>
+  <button data-a="rm" class="main">④ 删除原文件 rm</button>
+  <button data-a="cat">⑤ 分别 cat 三个名字</button>
+  <button data-a="reset">重新开始</button>
+</div>
+<svg viewBox="0 0 720 250" id="svg">
+  <defs>
+    <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3f51b5"/></marker>
+    <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#00897b"/></marker>
+  </defs>
+  <text x="110" y="20" font-size="12" fill="#78909c" text-anchor="middle">文件名（目录里的标签）</text>
+  <text x="540" y="20" font-size="12" fill="#78909c" text-anchor="middle">inode 与数据（硬盘上）</text>
+  <g id="g"></g>
+</svg>
+<div class="grid2">
+  <div class="box"><h2>终端</h2><div class="term" id="term"></div></div>
+  <div class="box"><h2>发生了什么</h2><div id="explain">原文件 <code>部署说明.md</code> 指向 inode 877822，链接数是 1。先点“① 建硬链接”。</div></div>
+</div>
+<script>
+(function () {
+var st, term = document.getElementById("term"), g = document.getElementById("g"), ex = document.getElementById("explain");
+function reset() {
+  st = { orig: true, hard: false, soft: false, content: "部署步骤：1. 安装依赖 2. 启动服务", links: 1, freed: false };
+  term.innerHTML = "<span class='p'>xiaoxu@xinghuo:~/xinghuo/docs$ </span>"; ex.innerHTML = "原文件 <code>部署说明.md</code> 指向 inode 877822，链接数是 1。先点“① 建硬链接”。"; draw();
+}
+function out(cmd, res) { term.innerHTML += cmd + "\n" + (res ? res + "\n" : "") + "<span class='p'>xiaoxu@xinghuo:~/xinghuo/docs$ </span>"; term.scrollTop = term.scrollHeight; }
+function el(t, a, txt) { var e = document.createElementNS("http://www.w3.org/2000/svg", t); for (var k in a) e.setAttribute(k, a[k]); if (txt) e.textContent = txt; return e; }
+function name(y, label, cls, show) { if (!show) return; var gg = el("g", { "class": "name " + cls }); gg.appendChild(el("rect", { x: 20, y: y - 18, width: 180, height: 36 })); gg.appendChild(el("text", { x: 110, y: y + 5 }, label)); g.appendChild(gg); }
+function draw() {
+  g.innerHTML = "";
+  var ino = el("g", { "class": "ino" + (st.freed ? " freed" : "") });
+  ino.appendChild(el("rect", { x: 400, y: 60, width: 290, height: 110 }));
+  ino.appendChild(el("text", { x: 545, y: 85 }, "inode 877822   链接数：" + st.links));
+  ino.appendChild(el("text", { x: 545, y: 110 }, st.freed ? "（已释放，内容没了）" : "大小 47 字节 · 权限 · 时间……"));
+  ino.appendChild(el("text", { x: 545, y: 140 }, st.freed ? "" : "“" + st.content.slice(0, 16) + "…”"));
+  g.appendChild(ino);
+  if (st.orig || !st.hard && !st.soft) name(60, "部署说明.md", st.orig ? "" : "gone", true);
+  else name(60, "部署说明.md", "gone", true);
+  name(130, "硬链接.md", "", st.hard);
+  name(200, "软链接.md → 部署说明.md", "soft", st.soft);
+  if (st.orig) g.appendChild(el("path", { "class": "ar", d: "M200 60 C 300 60 320 90 398 95" }));
+  if (st.hard) g.appendChild(el("path", { "class": "ar", d: "M200 130 C 300 130 320 125 398 120" }));
+  if (st.soft) g.appendChild(el("path", { "class": "ar soft" + (st.orig ? "" : " broken"), d: "M110 182 C 110 160 110 100 110 80" }));
+}
+var A = {
+  hard: function () { if (st.hard) return; st.hard = true; st.links++; draw(); out("ln 部署说明.md 硬链接.md", "");
+    ex.innerHTML = "硬链接 <code>硬链接.md</code> 直接指向<b>同一个 inode</b>，inode 的链接数变成 " + st.links + "。用 <code>ls -li</code> 看，两个名字的 inode 号相同，都是 877822，第 3 列链接数都是 2。"; },
+  soft: function () { if (st.soft) return; st.soft = true; draw(); out("ln -s 部署说明.md 软链接.md", "");
+    ex.innerHTML = "软链接 <code>软链接.md</code> 是一个<b>新文件</b>（有自己的 inode 877823），里面只存了一句话：“部署说明.md”。<code>ls -l</code> 显示 <code>软链接.md -> 部署说明.md</code>，类型是 <code>l</code>。inode 877822 的链接数不变。"; },
+  edit: function () { if (!st.hard || st.freed) { ex.innerHTML = "先建好硬链接。"; return; } st.content = "部署步骤：1. 安装依赖 2. 启动服务 3. 检查端口"; draw();
+    out("echo '3. 检查端口' >> 硬链接.md", ""); ex.innerHTML = "通过硬链接改了内容。因为两个名字指向同一个 inode，打开 <code>部署说明.md</code> 也能看到新内容——它们本来就是同一个文件。"; },
+  rm: function () { if (!st.orig) return; st.orig = false; st.links--; if (st.links === 0) st.freed = true; draw(); out("rm 部署说明.md", "");
+    ex.innerHTML = "删除的只是“部署说明.md”这个<b>名字</b>，inode 的链接数减到 " + st.links + "。" + (st.freed ? "链接数为 0，inode 和数据被释放，内容真的没了。" : "链接数不为 0，数据还在！只有链接数减到 0，内容才会真正被删除。") + (st.soft ? "软链接还记着“部署说明.md”这个名字，可是这个名字已经不存在了，软链接<b>断了</b>（红色虚线）。" : ""); },
+  cat: function () {
+    var r = [];
+    ["部署说明.md", "硬链接.md", "软链接.md"].forEach(function (f) {
+      var has = f === "部署说明.md" ? st.orig : f === "硬链接.md" ? st.hard : st.soft;
+      if (!has) { r.push("cat " + f + "\n<span class='e'>cat: " + f + ": No such file or directory</span>"); return; }
+      if (f === "软链接.md" && !st.orig) { r.push("cat " + f + "\n<span class='e'>cat: " + f + ": No such file or directory</span>"); return; }
+      r.push("cat " + f + "\n" + st.content.replace(" 3. 检查端口", "\n3. 检查端口"));
+    });
+    term.innerHTML += r.join("\n<span class='p'>xiaoxu@xinghuo:~/xinghuo/docs$ </span>") + "\n<span class='p'>xiaoxu@xinghuo:~/xinghuo/docs$ </span>"; term.scrollTop = term.scrollHeight;
+    ex.innerHTML = st.orig ? "三个名字都能打开同样的内容。再点“④ 删除原文件”，然后回来再 cat 一次。" : "删除原文件后：<b>硬链接照样能打开</b>（数据还在）；<b>软链接打不开</b>，报 “No such file or directory”，因为它指向的名字没了。结论：硬链接像同一个人的两个名字，软链接像一张写着地址的便条。"; },
+  reset: reset
+};
+document.querySelectorAll("[data-a]").forEach(function (b) { b.addEventListener("click", function () { A[b.dataset.a](); }); });
+reset();
+})();
+</script>
+<script src="../common/sim.js"></script>
+</body>
+</html>

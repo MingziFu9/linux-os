@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>目录结构地图</title>
+<link rel="stylesheet" href="../common/sim.css">
+<style>
+.map { display:grid; grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); gap:8px; }
+.dir { border:2px solid var(--line); border-radius:8px; padding:6px 8px; cursor:pointer; background:#fff; transition:all .15s; }
+.dir:hover { border-color:var(--accent); }
+.dir.sel { border-color:var(--accent); background:var(--soft); }
+.dir b { font-family:Consolas,monospace; font-size:14px; display:block; }
+.dir span { font-size:12px; color:var(--muted); }
+.dir.sys { border-left:6px solid #1e88e5; } .dir.data { border-left:6px solid #43a047; } .dir.virt { border-left:6px solid #8e24aa; } .dir.user { border-left:6px solid #ef6c00; }
+.dir.flash { animation: fl .6s 2; } @keyframes fl { 50% { background:#fff59d; } }
+.legend span { display:inline-block; margin-right:12px; font-size:12px; } .legend i { display:inline-block; width:10px; height:12px; vertical-align:-1px; margin-right:3px; }
+#card table.t td:first-child { white-space:nowrap; font-weight:600; background:#f5f7fa; } #card table.t td { text-align:left; }
+#card code { background:#f5f5f5; padding:0 3px; border-radius:3px; }
+.drop { min-height:1.6em; }
+</style>
+</head>
+<body>
+<h1>Linux 目录结构地图（FHS）</h1>
+<div class="sub">根目录 <code>/</code> 下的每个目录都有固定的用途。点击一个目录，看它放什么、典型文件和普通用户能不能改；再做下面的“归位”小游戏。</div>
+<div class="legend"><span><i style="background:#1e88e5"></i>系统程序与配置</span><span><i style="background:#43a047"></i>会变化的数据</span><span><i style="background:#ef6c00"></i>用户与软件</span><span><i style="background:#8e24aa"></i>虚拟目录（在内存里）</span></div>
+<div class="map" id="map"></div>
+<div class="box" id="card"><h2>点击上面的一个目录</h2><div class="note">“一切皆文件”：硬盘是 <code>/dev</code> 下的文件，CPU 信息是 <code>/proc</code> 下的文件，连“黑洞”<code>/dev/null</code> 也是文件。</div></div>
+<div class="box"><h2>归位小游戏：这个文件应该放在哪个目录？</h2><div class="row"><button id="game" class="main">开始游戏</button></div><div id="q" class="big" style="font-size:15px"></div><div class="note" id="tip">点“开始游戏”后，点上面的目录作答；游戏中点目录不再显示说明，点“结束游戏”回到浏览模式。</div><div class="msg" id="qmsg"></div></div>
+<script>
+(function () {
+var D = [
+  ["/bin", "sys", "基本命令", "最基本的命令程序。现在的 Ubuntu 里它只是一个指向 /usr/bin 的链接（ls -l /bin 显示 /bin -> usr/bin）", "ls、cp、cat、bash", "不能"],
+  ["/sbin", "sys", "管理命令", "系统管理员用的命令，同样指向 /usr/sbin", "reboot、fdisk、ip", "不能"],
+  ["/boot", "sys", "启动文件", "开机需要的内核文件和引导程序配置。删错了系统就起不来", "vmlinuz-6.8.0-xx-generic、grub/", "不能"],
+  ["/etc", "sys", "配置文件", "系统和各种软件的配置文件，几乎全是文本文件，运维最常改的地方", "/etc/passwd、/etc/hostname、/etc/nginx/nginx.conf", "不能（要 sudo）"],
+  ["/usr", "sys", "系统软件", "系统自带和用包管理器安装的程序、库、文档。/usr/bin 放大多数命令", "/usr/bin/python3、/usr/share/doc", "不能"],
+  ["/lib", "sys", "程序库", "程序运行需要的共享库和内核模块，指向 /usr/lib", "libc.so.6、modules/", "不能"],
+  ["/var", "data", "变化的数据", "运行中不断变化的数据：日志、缓存、邮件、网站文件、数据库文件", "/var/log/syslog、/var/www/html、/var/lib/mysql", "大部分不能"],
+  ["/tmp", "data", "临时文件", "任何人都能写的临时目录，重启后可能被清空，不要放重要文件", "下载的安装包、程序的临时文件", "能"],
+  ["/home", "user", "用户家目录", "每个普通用户一个子目录，自己的文件都放这里", "/home/xiaoxu、/home/laoma", "只能改自己的"],
+  ["/root", "user", "root 的家目录", "超级管理员 root 的家目录，普通用户进不去", "/root/.bashrc", "不能"],
+  ["/opt", "user", "第三方软件", "不是通过系统包管理器安装的大型软件，每个软件一个子目录", "/opt/xinghuo、/opt/google/chrome", "不能（要 sudo）"],
+  ["/srv", "user", "服务数据", "服务器对外提供服务的数据（用得不多，很多人放在 /var/www）", "/srv/ftp", "不能"],
+  ["/mnt", "user", "临时挂载点", "管理员临时挂载硬盘、分区的地方。WSL 里 /mnt/c 就是 Windows 的 C 盘", "/mnt/c、/mnt/data", "看情况"],
+  ["/media", "user", "可移动设备", "U 盘、光盘插入后自动挂载到这里", "/media/xiaoxu/U盘", "看情况"],
+  ["/dev", "virt", "设备文件", "每个硬件设备对应一个文件。“一切皆文件”的最好例子", "/dev/sda（第一块硬盘）、/dev/null（黑洞）", "不能"],
+  ["/proc", "virt", "进程和内核信息", "不在硬盘上，是内核在内存里实时生成的，读它就能看到系统状态", "/proc/cpuinfo、/proc/meminfo", "不能（只能读）"],
+  ["/sys", "virt", "硬件信息", "内核导出的设备和驱动信息，也是内存里的虚拟文件", "/sys/class/net", "不能"],
+  ["/run", "virt", "运行时数据", "开机以来的运行状态，如进程号文件，重启就清空", "/run/nginx.pid", "不能"]
+];
+var Q = [
+  ["Nginx 网站服务器的配置文件 nginx.conf", "/etc"], ["Nginx 的访问日志 access.log", "/var"], ["小许写的 train.py", "/home"],
+  ["刚下载、装完就要删的安装包", "/tmp"], ["星火小组自己开发、手动部署的工具箱", "/opt"], ["ls 命令的程序文件（系统里实际所在的目录）", "/usr"],
+  ["第一块硬盘对应的设备文件 sda", "/dev"], ["当前 CPU 的型号信息 cpuinfo", "/proc"], ["Linux 内核文件 vmlinuz", "/boot"],
+  ["root 用户的 .bashrc", "/root"], ["插入的 U 盘", "/media"], ["网站的首页 index.html（Ubuntu 默认位置）", "/var"],
+  ["记录所有用户账号的 passwd 文件", "/etc"], ["老马的家目录", "/home"]
+];
+var map = document.getElementById("map"), card = document.getElementById("card"), q = null, n = 0, ok = 0, playing = false;
+D.forEach(function (d) {
+  var e = document.createElement("div"); e.className = "dir " + d[1]; e.dataset.p = d[0]; e.tabIndex = 0;
+  e.innerHTML = "<b>" + d[0] + "</b><span>" + d[2] + "</span>"; map.appendChild(e);
+  function go() { if (playing) { answer(d[0], e); return; } document.querySelectorAll(".dir").forEach(function (x) { x.classList.remove("sel"); }); e.classList.add("sel"); show(d); }
+  e.addEventListener("click", go); e.addEventListener("keydown", function (ev) { if (ev.key === "Enter") go(); });
+});
+function show(d) {
+  card.innerHTML = "<h2>" + d[0] + " · " + d[2] + "</h2><table class='t'><tr><td>放什么</td><td>" + d[3] + "</td></tr><tr><td>典型文件</td><td><code>" + d[4].split("、").join("</code>、<code>") + "</code></td></tr><tr><td>普通用户能改吗</td><td>" + d[5] + "</td></tr></table><div class='note'>在终端里试试：<code>ls " + d[0] + "</code></div>";
+}
+function ask() { q = Q[Math.floor(Math.random() * Q.length)]; document.getElementById("q").innerHTML = "第 " + (n + 1) + " 题（答对 " + ok + " 题）：<b>" + q[0] + "</b>"; }
+function answer(p, e) {
+  if (!q) return; n++; var m = document.getElementById("qmsg");
+  if (p === q[1]) { ok++; m.innerHTML = "<span class='ok'>答对了！</span>" + q[0] + " 放在 " + p + " 下面。"; }
+  else { m.innerHTML = "<span class='bad'>不对，</span>它应该在 <b>" + q[1] + "</b> 下面（已为你闪烁标出）。"; var t = map.querySelector("[data-p='" + q[1] + "']"); t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash"); }
+  ask();
+}
+var gb = document.getElementById("game");
+gb.addEventListener("click", function () { playing = !playing; gb.textContent = playing ? "结束游戏" : "开始游戏";
+  if (playing) { n = 0; ok = 0; document.getElementById("qmsg").innerHTML = ""; ask(); } else { document.getElementById("q").innerHTML = "本轮答了 " + n + " 题，答对 " + ok + " 题。"; } });
+})();
+</script>
+<script src="../common/sim.js"></script>
+</body>
+</html>
