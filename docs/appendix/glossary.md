@@ -85,6 +85,14 @@ description: 本书主要术语的中英文名称、简明定义和例子，按�
 
 | 术语 | 英文 | 定义 | 例子 |
 |---|---|---|---|
+| <span id="g-UID"></span>UID | User ID | 用户编号，系统用它识别用户；root 为 0，普通用户从 1000 开始 | id 显示 uid=1000(xiaoxu) |
+| <span id="g-用户组"></span>用户组 | Group | 用户的集合，用来给多个用户统一分配权限，用 GID 编号 | ai-team 组包含三位组员 |
+| <span id="g-主组"></span>主组 | Primary Group | 每个用户必有的一个组，记录在 /etc/passwd 第 4 字段，新建文件默认属于它 | xiaoli 的主组是 xiaoli |
+| <span id="g-附加组"></span>附加组 | Supplementary Group | 用户除主组外加入的其他组，记录在 /etc/group 的成员列表中 | xiaoli 的附加组是 ai-team |
+| <span id="g-sudo"></span>sudo | superuser do | 让授权的普通用户以 root 身份执行单条命令的工具，验证的是用户自己的密码 | sudo apt update |
+| <span id="g-文件权限"></span>文件权限 | File Permission | 规定属主、属组、其他人对文件或目录能否读（r）、写（w）、执行（x）的设置 | -rwxr-xr-x 即 755 |
+| <span id="g-umask"></span>umask | User File-creation Mask | 权限掩码，从默认最大权限中去掉的位，决定新建文件和目录的默认权限 | umask 0002 时新文件为 664 |
+| <span id="g-特殊权限"></span>特殊权限 | Special Permission | SUID、SGID 和粘滞位三种附加权限，分别用数字 4、2、1 表示 | /tmp 的权限 1777 带粘滞位 |
 
 ## 第 6 章 软件安装与包管理
 

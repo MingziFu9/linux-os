@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>权限计算器</title>
+<link rel="stylesheet" href="../common/sim.css">
+<style>
+table.g { border-collapse:collapse; margin:6px 0; }
+table.g th, table.g td { border:1px solid var(--line); padding:4px 10px; text-align:center; font-size:13px; }
+table.g th { background:#f5f7fa; }
+table.g td.sum { font-family:Consolas,monospace; font-size:18px; font-weight:bold; color:var(--accent); }
+.cb { display:inline-block; width:34px; height:30px; line-height:30px; border-radius:6px; border:2px solid var(--line); cursor:pointer; font-family:Consolas,monospace; font-weight:bold; user-select:none; color:#b0bec5; }
+.cb.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+.cb.sp.on { background:var(--warn); border-color:var(--warn); }
+.big2 { font-family:Consolas,monospace; font-size:26px; letter-spacing:2px; }
+.big2 span { padding:0 1px; border-radius:3px; }
+.big2 .u { background:#e3f2fd; } .big2 .g { background:#e8f5e9; } .big2 .o { background:#fff3e0; }
+.cmd { font-family:Consolas,monospace; background:#263238; color:#c5e1a5; padding:4px 8px; border-radius:6px; display:inline-block; margin:2px 0; }
+#oct { width:90px; flex:none; min-width:0; font-family:Consolas,monospace; font-size:16px; }
+#sym { width:150px; flex:none; min-width:0; font-family:Consolas,monospace; font-size:16px; }
+</style>
+</head>
+<body>
+<h1>权限计算器：rwx 与数字互相换算</h1>
+<div class="sub">点格子打开或关闭一项权限，看字母写法、数字写法和 chmod 命令同时变化；也可以在下面直接输入数字（如 754）或字母（如 rwxr-x---）。r=4，w=2，x=1，每组三个数相加就是一位数字。</div>
+<div class="grid2">
+<div>
+<table class="g" id="g">
+<tr><th></th><th>r（读）4</th><th>w（写）2</th><th>x（执行）1</th><th>合计</th></tr>
+<tr><th>属主 u</th><td><span class="cb" data-i="0">r</span></td><td><span class="cb" data-i="1">w</span></td><td><span class="cb" data-i="2">x</span></td><td class="sum" id="s0">0</td></tr>
+<tr><th>属组 g</th><td><span class="cb" data-i="3">r</span></td><td><span class="cb" data-i="4">w</span></td><td><span class="cb" data-i="5">x</span></td><td class="sum" id="s1">0</td></tr>
+<tr><th>其他人 o</th><td><span class="cb" data-i="6">r</span></td><td><span class="cb" data-i="7">w</span></td><td><span class="cb" data-i="8">x</span></td><td class="sum" id="s2">0</td></tr>
+<tr><th>特殊位</th><td><span class="cb sp" data-s="4">s</span><br><small>SUID 4</small></td><td><span class="cb sp" data-s="2">s</span><br><small>SGID 2</small></td><td><span class="cb sp" data-s="1">t</span><br><small>粘滞 1</small></td><td class="sum" id="s3">0</td></tr>
+</table>
+<div class="row"><span>数字：</span><input type="text" id="oct" maxlength="4"><span>字母：</span><input type="text" id="sym" maxlength="9"></div>
+<div class="row ex"><span class="lbl">常用：</span><button data-o="755">755</button><button data-o="644">644</button><button data-o="600">600</button><button data-o="700">700</button><button data-o="775">775</button><button data-o="640">640</button><button data-o="2775">2775</button><button data-o="1777">1777</button><button data-o="777">777</button></div>
+</div>
+<div>
+<div class="box"><h2>ls -l 里看到的样子</h2><div class="big2" id="str"></div>
+<div class="note">第 1 个字符 <code>-</code> 是文件类型（目录是 d），后面三组依次是属主、属组、其他人。</div></div>
+<div class="box"><h2>chmod 命令</h2><div id="cmds"></div></div>
+<div class="box"><h2>这表示</h2><div id="mean"></div></div>
+</div>
+</div>
+<div class="box"><h2>算一算（闭卷常考）</h2><div id="q"></div><div class="row"><input type="text" id="ans" placeholder="在这里填答案" autocomplete="off"><button class="main" id="chk">提交</button><button id="nq">换一题</button></div><div class="msg" id="qmsg"></div></div>
+<script>
+(function () {
+var bits = [0,0,0,0,0,0,0,0,0], sp = 0;
+var cbs = document.querySelectorAll(".cb[data-i]"), sps = document.querySelectorAll(".cb[data-s]");
+function oct() { var d = [0, 1, 2].map(function (k) { return bits[k * 3] * 4 + bits[k * 3 + 1] * 2 + bits[k * 3 + 2]; }); return (sp ? String(sp) : "") + d.join(""); }
+function str() { var s = ""; for (var k = 0; k < 9; k++) { var ch = "rwx"[k % 3]; var c = bits[k] ? ch : "-";
+    if (k === 2 && sp & 4) c = bits[k] ? "s" : "S"; if (k === 5 && sp & 2) c = bits[k] ? "s" : "S"; if (k === 8 && sp & 1) c = bits[k] ? "t" : "T"; s += c; } return s; }
+function set(o) { o = String(o); if (!/^[0-7]{3,4}$/.test(o)) return false; if (o.length === 4) { sp = +o[0]; o = o.slice(1); } else sp = 0;
+  for (var k = 0; k < 3; k++) { var d = +o[k]; bits[k * 3] = d >> 2 & 1; bits[k * 3 + 1] = d >> 1 & 1; bits[k * 3 + 2] = d & 1; } return true; }
+function render(skip) {
+  cbs.forEach(function (c) { c.classList.toggle("on", !!bits[+c.dataset.i]); });
+  sps.forEach(function (c) { c.classList.toggle("on", !!(sp & +c.dataset.s)); });
+  for (var k = 0; k < 3; k++) document.getElementById("s" + k).textContent = bits[k * 3] * 4 + bits[k * 3 + 1] * 2 + bits[k * 3 + 2];
+  document.getElementById("s3").textContent = sp;
+  var s = str(), o = oct();
+  document.getElementById("str").innerHTML = "-<span class='u'>" + s.slice(0, 3) + "</span><span class='g'>" + s.slice(3, 6) + "</span><span class='o'>" + s.slice(6) + "</span>";
+  if (skip !== "oct") document.getElementById("oct").value = o;
+  if (skip !== "sym") document.getElementById("sym").value = s;
+  function grp(k) { var t = ""; if (bits[k * 3]) t += "r"; if (bits[k * 3 + 1]) t += "w"; if (bits[k * 3 + 2]) t += "x"; return t; }
+  var symc = "u=" + grp(0) + ",g=" + grp(1) + ",o=" + grp(2);
+  document.getElementById("cmds").innerHTML = "<div class='cmd'>chmod " + o + " 文件名</div><br><div class='cmd'>chmod " + symc + " 文件名</div>" + (sp ? "<div class='note'>特殊位用字母写：" + [sp & 4 ? "u+s" : "", sp & 2 ? "g+s" : "", sp & 1 ? "+t" : ""].filter(Boolean).join("、") + "</div>" : "");
+  var who = ["属主", "属组的成员", "其他人"], m = [];
+  for (k = 0; k < 3; k++) { var a = []; if (bits[k * 3]) a.push("读"); if (bits[k * 3 + 1]) a.push("写"); if (bits[k * 3 + 2]) a.push("执行"); m.push(who[k] + "：" + (a.length ? a.join("、") : "没有任何权限")); }
+  var tip = { "755": "典型的程序、脚本和目录权限：自己能改，别人只能用。", "644": "典型的普通文件权限：自己能改，别人只能看。", "600": "私密文件，如 SSH 私钥：只有自己能读写。", "700": "私人目录或脚本：别人完全进不去。", "775": "小组共享目录：组员都能改。", "640": "组内可读的配置文件，其他人看不到。", "2775": "带 SGID 的共享目录：在里面新建的文件自动属于目录的属组（实验 5-2）。", "1777": "/tmp 的权限：人人能写，但只能删除自己的文件（粘滞位）。", "777": "所有人都能读写执行——<b style='color:#e53935'>几乎永远不要这样设置！</b>" };
+  document.getElementById("mean").innerHTML = m.join("<br>") + (tip[o] ? "<div class='note'>" + tip[o] + "</div>" : "");
+}
+cbs.forEach(function (c) { c.addEventListener("click", function () { var i = +c.dataset.i; bits[i] = 1 - bits[i]; render(); }); });
+sps.forEach(function (c) { c.addEventListener("click", function () { sp ^= +c.dataset.s; render(); }); });
+document.getElementById("oct").addEventListener("input", function (e) { if (set(e.target.value)) render("oct"); });
+document.getElementById("sym").addEventListener("input", function (e) { var v = e.target.value; if (/^[r-][w-][x-][r-][w-][x-][r-][w-][x-]$/.test(v)) { for (var k = 0; k < 9; k++) bits[k] = v[k] === "-" ? 0 : 1; sp = 0; render("sym"); } });
+document.querySelectorAll("[data-o]").forEach(function (b) { b.addEventListener("click", function () { set(b.dataset.o); render(); }); });
+set("644"); render();
+var q, n = 0, ok = 0;
+var POOL = ["755", "644", "600", "700", "750", "640", "775", "664", "711", "754", "751", "444", "500", "740"];
+function sOf(o) { var t = ""; for (var k = 0; k < 3; k++) { var d = +o[k]; t += (d & 4 ? "r" : "-") + (d & 2 ? "w" : "-") + (d & 1 ? "x" : "-"); } return t; }
+function ask() { var o = POOL[Math.floor(Math.random() * POOL.length)], toNum = Math.random() < 0.5; q = { o: o, toNum: toNum };
+  document.getElementById("q").innerHTML = "第 " + (n + 1) + " 题（答对 " + ok + " 题）：" + (toNum ? "把 <code>" + sOf(o) + "</code> 写成数字" : "把 <code>" + o + "</code> 写成 9 位字母（如 rwxr-xr-x）");
+  document.getElementById("ans").value = ""; document.getElementById("qmsg").innerHTML = ""; }
+function check() { var v = document.getElementById("ans").value.trim(), right = q.toNum ? q.o : sOf(q.o); n++;
+  if (v === right) { ok++; document.getElementById("qmsg").innerHTML = "<span class='ok'>正确！</span>"; setTimeout(ask, 1500); }
+  else document.getElementById("qmsg").innerHTML = "<span class='bad'>不对，</span>答案是 <code>" + right + "</code>。拆开算：" + [0, 1, 2].map(function (k) { var d = +q.o[k]; return sOf(q.o).slice(k * 3, k * 3 + 3) + "=" + (d & 4 ? 4 : 0) + "+" + (d & 2 ? 2 : 0) + "+" + (d & 1 ? 1 : 0) + "=" + d; }).join("，"); }
+document.getElementById("chk").addEventListener("click", check);
+document.getElementById("ans").addEventListener("keydown", function (e) { if (e.key === "Enter") check(); });
+document.getElementById("nq").addEventListener("click", ask);
+ask();
+})();
+</script>
+<script src="../common/sim.js"></script>
+</body>
+</html>

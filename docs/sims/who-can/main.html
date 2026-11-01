@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>谁能打开这个文件</title>
+<link rel="stylesheet" href="../common/sim.css">
+<style>
+.users { display:flex; gap:8px; flex-wrap:wrap; }
+.user { border:2px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; font-size:13px; }
+.user.on { border-color:var(--accent); background:var(--soft); }
+.user b { font-family:Consolas,monospace; }
+.lsl { font-family:Consolas,monospace; font-size:18px; }
+.lsl span.t { padding:1px 2px; border-radius:3px; }
+.lsl span.use { background:#ffe082; outline:2px solid var(--warn); }
+.steps li { margin:3px 0; font-size:13.5px; } .steps li.hit { font-weight:600; color:var(--accent); } .steps li.skip { color:#b0bec5; }
+.res { font-size:16px; font-weight:bold; margin-top:6px; }
+.term { background:#1e1e1e; color:#e0e0e0; font-family:Consolas,monospace; font-size:12.5px; padding:6px 8px; border-radius:6px; white-space:pre-wrap; }
+.term .e { color:#ef9a9a; }
+select, input.m { font-family:Consolas,monospace; }
+input.m { width:70px; flex:none; min-width:0; }
+</style>
+</head>
+<body>
+<h1>谁能打开这个文件？</h1>
+<div class="sub">Linux 判断权限的顺序：是 root 吗？→ 是文件的属主吗？→ 在文件的属组里吗？→ 都不是就算“其他人”。<b>只看第一个对上的那一组</b>，后面的不再看。选一个场景和一个用户，看系统怎样一步步判断。</div>
+<div class="row ex"><span class="lbl">场景：</span><select id="sc"></select></div>
+<div class="row"><span>属主</span><select id="own"></select><span>属组</span><select id="grp"></select><span>权限</span><input type="text" class="m" id="mode"><span>类型</span><select id="typ"><option value="-">文件</option><option value="d">目录</option></select></div>
+<div class="box"><div class="lsl" id="lsl"></div></div>
+<div class="box"><h2>谁来访问</h2><div class="users" id="users"></div></div>
+<div class="row ex"><span class="lbl">做什么：</span><span id="acts"></span></div>
+<div class="grid2">
+  <div class="box"><h2>系统的判断过程</h2><ol class="steps" id="steps"></ol><div class="res" id="res"></div></div>
+  <div class="box"><h2>终端里会看到</h2><div class="term" id="term"></div></div>
+</div>
+<script>
+(function () {
+var U = { xiaoxu: ["xiaoxu", "sudo", "ai-team"], xiaoli: ["xiaoli", "ai-team"], xiaozhou: ["xiaozhou", "ai-team"], laoma: ["laoma"], root: ["root"] };
+var DESC = { xiaoxu: "小许（运维，在 ai-team 组）", xiaoli: "小李（组员，在 ai-team 组）", xiaozhou: "小周（组员，在 ai-team 组）", laoma: "老马（不在 ai-team 组）", root: "root（超级管理员）" };
+var SC = [
+  { n: "小李的数据文件 data.csv（664）", own: "xiaoli", grp: "ai-team", mode: "664", t: "-", f: "/srv/ai-team/data/data.csv" },
+  { n: "小周的私人代码 train.py（640）", own: "xiaozhou", grp: "xiaozhou", mode: "640", t: "-", f: "/home/xiaozhou/train.py" },
+  { n: "部署脚本 deploy.sh（754）", own: "xiaoxu", grp: "ai-team", mode: "754", t: "-", f: "/opt/xinghuo/deploy.sh" },
+  { n: "/etc/shadow（640，属组 shadow）", own: "root", grp: "shadow", mode: "640", t: "-", f: "/etc/shadow" },
+  { n: "怪例子：属主比别人权限还少（047）", own: "xiaoli", grp: "ai-team", mode: "047", t: "-", f: "/tmp/odd.txt" },
+  { n: "小周的家目录（750）", own: "xiaozhou", grp: "xiaozhou", mode: "750", t: "d", f: "/home/xiaozhou" }];
+var users = Object.keys(U), user = "xiaoli", act = "r", cur;
+var sc = document.getElementById("sc"); SC.forEach(function (s, i) { var o = document.createElement("option"); o.value = i; o.textContent = s.n; sc.appendChild(o); });
+["own", "grp"].forEach(function (id) { var el = document.getElementById(id); (id === "own" ? users : ["xiaoxu", "xiaoli", "xiaozhou", "ai-team", "root", "shadow"]).forEach(function (u) { var o = document.createElement("option"); o.textContent = u; el.appendChild(o); }); });
+var ub = document.getElementById("users");
+users.forEach(function (u) { var d = document.createElement("div"); d.className = "user"; d.dataset.u = u; d.innerHTML = "<b>" + u + "</b><br>" + DESC[u] + "<br><small>组：" + U[u].join(", ") + "</small>"; d.addEventListener("click", function () { user = u; render(); }); ub.appendChild(d); });
+function load(i) { cur = JSON.parse(JSON.stringify(SC[i])); document.getElementById("own").value = cur.own; document.getElementById("grp").value = cur.grp; document.getElementById("mode").value = cur.mode; document.getElementById("typ").value = cur.t; render(); }
+sc.addEventListener("change", function () { load(+sc.value); });
+document.getElementById("own").addEventListener("change", function (e) { cur.own = e.target.value; render(); });
+document.getElementById("grp").addEventListener("change", function (e) { cur.grp = e.target.value; render(); });
+document.getElementById("typ").addEventListener("change", function (e) { cur.t = e.target.value; render(); });
+document.getElementById("mode").addEventListener("input", function (e) { if (/^[0-7]{3}$/.test(e.target.value)) { cur.mode = e.target.value; render(); } });
+function rwx(d) { return (d & 4 ? "r" : "-") + (d & 2 ? "w" : "-") + (d & 1 ? "x" : "-"); }
+function render() {
+  var ACT = cur.t === "d" ? [["r", "ls 列出内容"], ["x", "cd 进入"], ["w", "在里面新建文件（还需 x）"]] : [["r", "cat 读取"], ["w", "写入/修改"], ["x", "./ 执行"]];
+  if (ACT.map(function (a) { return a[0]; }).indexOf(act) < 0) act = "r";
+  document.getElementById("acts").innerHTML = ACT.map(function (a) { return "<button data-a='" + a[0] + "'" + (a[0] === act ? " class='on'" : "") + ">" + a[1] + "（需要 " + a[0] + "）</button>"; }).join(" ");
+  document.querySelectorAll("[data-a]").forEach(function (b) { b.addEventListener("click", function () { act = b.dataset.a; render(); }); });
+  document.querySelectorAll(".user").forEach(function (d) { d.classList.toggle("on", d.dataset.u === user); });
+  var m = cur.mode.split("").map(Number), parts = [rwx(m[0]), rwx(m[1]), rwx(m[2])];
+  var which, steps = [], ok;
+  var isRoot = user === "root", isOwn = user === cur.own, inGrp = U[user].indexOf(cur.grp) >= 0;
+  steps.push(["是 root 吗？" + (isRoot ? "是。root 不受 r、w 限制；执行文件时，只要任意一组有 x 就可以。" : "不是。"), isRoot]);
+  if (isRoot) { which = -1; ok = act !== "x" || cur.t === "d" || /x/.test(parts.join("")); }
+  else {
+    steps.push(["是属主（" + cur.own + "）吗？" + (isOwn ? "是 → 只看第 1 组 " + parts[0] : "不是。"), isOwn]);
+    if (isOwn) which = 0; else {
+      steps.push(["在属组（" + cur.grp + "）里吗？" + (inGrp ? "在 → 只看第 2 组 " + parts[1] : "不在。"), inGrp]);
+      if (inGrp) which = 1; else { steps.push(["都不是，算“其他人” → 看第 3 组 " + parts[2], true]); which = 2; }
+    }
+    ok = parts[which].indexOf(act) >= 0;
+    if (ok && cur.t === "d" && act === "w" && parts[which].indexOf("x") < 0) { ok = false; steps.push(["在目录里新建文件要同时有 w 和 x，这一组缺 x。", true]); }
+  }
+  var lsl = document.getElementById("lsl"), name = cur.f.split("/").pop();
+  lsl.innerHTML = cur.t + parts.map(function (p, i) { return "<span class='t" + (i === which ? " use" : "") + "'>" + p + "</span>"; }).join("") + " 1 " + cur.own + " " + cur.grp + " 4096 Nov  1 13:23 " + name;
+  document.getElementById("steps").innerHTML = steps.map(function (s, i) { return "<li class='" + (s[1] ? "hit" : "") + "'>" + s[0] + "</li>"; }).join("");
+  var need = { r: "读（r）", w: "写（w）", x: "执行（x）" }[act];
+  document.getElementById("res").innerHTML = ok ? "<span class='ok'>✔ 允许</span>" : "<span class='bad'>✘ 拒绝：这一组没有" + need + "权限</span>" + (which === 0 && (parts[1] + parts[2]).indexOf(act) >= 0 ? "<div class='note'>注意：属组或其他人反而有这个权限，但属主只看第 1 组，所以照样被拒绝。</div>" : "");
+  var p = "<span>" + user + "@xinghuo:~$ </span>", t;
+  if (cur.t === "d") t = act === "r" ? "ls " + cur.f + "\n" + (ok ? "code  train.py" : "<span class='e'>ls: cannot open directory '" + cur.f + "': Permission denied</span>") : act === "x" ? "cd " + cur.f + "\n" + (ok ? "" : "<span class='e'>bash: cd: " + cur.f + ": Permission denied</span>") : "touch " + cur.f + "/new.txt\n" + (ok ? "" : "<span class='e'>touch: cannot touch '" + cur.f + "/new.txt': Permission denied</span>");
+  else t = act === "r" ? "cat " + cur.f + "\n" + (ok ? "（文件内容）" : "<span class='e'>cat: " + cur.f + ": Permission denied</span>") : act === "w" ? "echo test >> " + cur.f + "\n" + (ok ? "" : "<span class='e'>bash: " + cur.f + ": Permission denied</span>") : cur.f + "\n" + (ok ? "部署完成" : "<span class='e'>bash: " + cur.f + ": Permission denied</span>");
+  document.getElementById("term").innerHTML = p + t;
+}
+load(0);
+})();
+</script>
+<script src="../common/sim.js"></script>
+</body>
+</html>
