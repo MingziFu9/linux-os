@@ -98,6 +98,14 @@ description: 本书主要术语的中英文名称、简明定义和例子，按�
 
 | 术语 | 英文 | 定义 | 例子 |
 |---|---|---|---|
+| <span id="g-软件包"></span>软件包 | Package | 把程序文件、配置文件、说明文档和安装信息打包成的一个文件，Ubuntu 用 .deb，openEuler 用 .rpm | tree_2.1.1-2ubuntu3.24.04.2_amd64.deb |
+| <span id="g-依赖"></span>依赖 | Dependency | 一个软件包运行时需要的其他软件包；包管理器安装时会自动把缺的依赖一起装上 | htop 依赖 libnl-3-200 |
+| <span id="g-软件源"></span>软件源 | Repository | 存放大量软件包和索引的服务器，包管理器从这里查找和下载软件，也叫软件仓库 | archive.ubuntu.com |
+| <span id="g-镜像站"></span>镜像站 | Mirror | 完整复制官方软件源并定期同步的服务器，国内常用清华、中科大、阿里云等，用来加快下载 | mirrors.tuna.tsinghua.edu.cn |
+| <span id="g-APT"></span>APT | Advanced Package Tool | Debian、Ubuntu 的高级包管理工具，能从软件源搜索、下载、安装、升级、卸载软件并自动处理依赖 | sudo apt install nginx |
+| <span id="g-DNF"></span>DNF | Dandified YUM | openEuler、Fedora、RHEL 等 rpm 系发行版的包管理器，是 yum 的新一代，命令用法与 yum 基本相同 | sudo dnf install tree |
+| <span id="g-虚拟环境"></span>虚拟环境 | Virtual Environment | 为一个项目单独准备的 Python 运行环境，有自己的 python、pip 和第三方库，与系统和其他项目互不影响 | python3 -m venv venv |
+| <span id="g-容器"></span>容器 | Container | 把应用程序和它需要的全部运行环境打包在一起、与系统其他部分隔离运行的技术；镜像是模板，容器是运行起来的实例 | isula run -it openeuler/openeuler:24.03-lts bash |
 
 ## 第 7 章 进程、服务与定时任务
 

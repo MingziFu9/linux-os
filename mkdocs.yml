@@ -59,6 +59,7 @@ nav:
     - "vim 模式切换": sims/vim-modes/index.md
     - "权限计算器": sims/perm-calc/index.md
     - "谁能打开这个文件": sims/who-can/index.md
+    - "依赖关系树": sims/deps-tree/index.md
   - 学习图谱: learning-graph/index.md
   - 常见问题: faq/index.md
   - "在线模拟卷": mock-exam.md

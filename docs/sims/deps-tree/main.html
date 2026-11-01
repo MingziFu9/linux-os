@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>依赖关系树</title>
+<link rel="stylesheet" href="../common/sim.css">
+<style>
+.pk { display:inline-flex; gap:4px; align-items:center; border:1px solid var(--line); border-radius:16px; padding:2px 4px 2px 10px; margin:2px; font-family:Consolas,monospace; font-size:13px; }
+.pk button { font-size:12px; padding:1px 8px; }
+ul.tree, ul.tree ul { list-style:none; margin:0; padding-left:18px; }
+ul.tree { padding-left:0; }
+ul.tree li { position:relative; padding-left:14px; margin:3px 0; }
+ul.tree ul li::before { content:""; position:absolute; left:0; top:-6px; height:18px; width:10px; border-left:1px solid #b0bec5; border-bottom:1px solid #b0bec5; }
+.node { display:inline-block; font-family:Consolas,monospace; font-size:13px; padding:1px 8px; border-radius:5px; border:2px solid #cfd8dc; background:#fafafa; }
+.node.sys { color:#78909c; }
+.node.new { border-color:var(--pos); background:#e8f5e9; }
+.node.top { font-weight:bold; }
+.node.orphan { border-color:var(--warn); background:#fff3e0; }
+.node.gone { border-color:var(--neg); background:#ffebee; text-decoration:line-through; color:#b71c1c; }
+.tag { font-size:11px; color:var(--muted); margin-left:4px; }
+.inst { font-family:Consolas,monospace; font-size:12.5px; line-height:1.9; }
+.inst .m { display:inline-block; font-size:11px; border-radius:3px; padding:0 4px; margin-left:4px; color:#fff; background:var(--accent); font-family:inherit; }
+.inst .a { background:#90a4ae; }
+.inst .o { background:var(--warn); }
+.term { background:#1e1e1e; color:#e0e0e0; font-family:Consolas,monospace; font-size:12px; padding:8px; border-radius:6px; white-space:pre-wrap; min-height:150px; max-height:300px; overflow-y:auto; }
+.term .p { color:#81c784; } .term .w { color:#ffd54f; }
+.legend span { display:inline-block; margin-right:10px; font-size:12px; }
+.legend i { display:inline-block; width:12px; height:12px; border-radius:3px; border:2px solid; vertical-align:-2px; margin-right:3px; }
+</style>
+</head>
+<body>
+<h1>依赖关系树：apt 帮你装了什么、卸载后剩下什么</h1>
+<div class="sub">点“装”或“卸”，看 apt 自动拉来哪些依赖包（绿色），哪些是系统早就有的（灰色）；卸载后，当初跟着装进来、现在没人用的包会变成橙色，等 <code>autoremove</code> 来清理。终端里的输出和数字都来自编者在 Ubuntu 24.04 上的实测。</div>
+<div class="box"><h2>软件包</h2><div id="pks"></div>
+<div class="row"><button id="auto" class="main">sudo apt autoremove</button><button id="reset">重新开始</button></div></div>
+<div class="grid2">
+  <div class="box"><h2 id="treeT">依赖关系树</h2><div id="tree"><span class="note">先点一个软件的“装”。</span></div>
+    <div class="legend note"><span><i style="border-color:#43a047;background:#e8f5e9"></i>这次新装</span><span><i style="border-color:#cfd8dc;background:#fafafa"></i>系统已有</span><span><i style="border-color:#ef6c00;background:#fff3e0"></i>没人用了，可清理</span><span><i style="border-color:#e53935;background:#ffebee"></i>被删除</span></div></div>
+  <div class="box"><h2>本机装了的（只列和本动画有关的）</h2><div class="inst" id="inst"></div>
+    <div class="note"><b style="color:#3f51b5">手动</b> = 你亲自点名装的；<b style="color:#78909c">自动</b> = 为了满足依赖跟着装进来的。<code>autoremove</code> 只清理“自动”且已经没有任何包需要它的。</div></div>
+</div>
+<div class="msg" id="msg"></div>
+<div class="box"><h2>终端</h2><div class="term" id="term"></div></div>
+<script>
+(function () {
+var SYS = ["libc6", "libncursesw6", "libtinfo6", "libcrypt1", "libpcre2-8-0", "libssl3t64", "zlib1g", "iproute2", "debconf", "python3", "python3.12"];
+var D = {
+  "tree": { d: ["libc6"], ver: "2.1.1-2ubuntu3.24.04.2", desc: "用树形显示目录" },
+  "htop": { d: ["libc6", "libncursesw6", "libnl-3-200", "libnl-genl-3-200", "libtinfo6"], sug: "lm-sensors lsof strace", desc: "彩色的进程查看器" },
+  "libnl-3-200": { d: ["libc6"] }, "libnl-genl-3-200": { d: ["libc6", "libnl-3-200"] },
+  "nginx": { d: ["libc6", "libcrypt1", "libpcre2-8-0", "libssl3t64", "zlib1g", "iproute2", "nginx-common"], sug: "fcgiwrap nginx-doc ssl-cert", desc: "网页服务器" },
+  "nginx-common": { d: ["debconf"] },
+  "python3-venv": { d: ["python3.12-venv", "python3"], desc: "Python 虚拟环境工具" },
+  "python3.12-venv": { d: ["python3.12", "python3-pip-whl", "python3-setuptools-whl"] },
+  "python3-pip-whl": { d: [] }, "python3-setuptools-whl": { d: [] }
+};
+// 实测数字：下载量、安装后占用、卸载释放（单位 kB，python3-venv 本身 6144 B）
+var GET = { "tree": "47.4 kB", "htop": "238 kB", "nginx": "570 kB", "python3-venv": "2430 kB" };
+var USE = { "tree": "111 kB", "htop": "665 kB", "nginx": "1602 kB", "python3-venv": "2783 kB" };
+var FREE = { "tree": 111, "htop": 434, "libnl-3-200": 160, "libnl-genl-3-200": 70, "nginx": 1355, "nginx-common": 247, "python3-venv": 6.144, "python3.12-venv": 20, "python3-pip-whl": 1957, "python3-setuptools-whl": 800 };
+var TOPS = ["tree", "htop", "nginx", "python3-venv"];
+var inst, last, mode;
+function reset() { inst = {}; SYS.forEach(function (p) { inst[p] = "sys"; }); last = null; mode = null; out("<span class='note'>（这里显示命令和输出）</span>", true); msg(""); render(); }
+function deps(p) { return (D[p] && D[p].d) || []; }
+function needed(p) { // 还有没有已安装的包依赖它
+  return Object.keys(inst).some(function (q) { return deps(q).indexOf(p) >= 0; });
+}
+function orphans() { var o = [], changed = true, gone = {};
+  while (changed) { changed = false; Object.keys(inst).forEach(function (p) { if (inst[p] === "auto" && !gone[p] && !Object.keys(inst).some(function (q) { return !gone[q] && deps(q).indexOf(p) >= 0; })) { gone[p] = 1; o.push(p); changed = true; } }); }
+  return o.sort(); }
+function size(k) { return k < 10 ? Math.round(k * 1000) + " B" : Math.round(k) + " kB"; }
+function wrap(list) { return "  " + list.join(" "); }
+var term = document.getElementById("term");
+function out(h, clear) { if (clear) term.innerHTML = h; else term.innerHTML += h; term.scrollTop = term.scrollHeight; }
+function msg(h) { document.getElementById("msg").innerHTML = h; }
+function prompt(c) { return "<span class='p'>xiaoxu@xinghuo:~$</span> " + c + "\n"; }
+function install(p) {
+  if (inst[p] === "manual") { out(prompt("sudo apt install " + p) + "Reading package lists... Done\nBuilding dependency tree... Done\nReading state information... Done\n" + p + " is already the newest version.\n0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\n", true); msg("已经装过了，apt 什么也不做。"); return; }
+  var add = [], seen = {};
+  (function walk(x) { deps(x).forEach(function (d) { if (!inst[d] && !seen[d]) { seen[d] = 1; add.push(d); walk(d); } }); })(p);
+  add.sort();
+  var t = prompt("sudo apt install " + p) + "Reading package lists... Done\nBuilding dependency tree... Done\nReading state information... Done\n";
+  if (add.length) t += "The following additional packages will be installed:\n" + wrap(add) + "\n";
+  if (D[p].sug) t += "Suggested packages:\n  " + D[p].sug + "\n";
+  var all = add.concat([p]).sort();
+  t += "The following NEW packages will be installed:\n" + wrap(all) + "\n0 upgraded, " + all.length + " newly installed, 0 to remove and 0 not upgraded.\nNeed to get " + GET[p] + " of archives.\nAfter this operation, " + USE[p] + " of additional disk space will be used.\nDo you want to continue? [Y/n] y\n";
+  all.forEach(function (x) { t += "Setting up " + x + " ...\n"; });
+  out(t, true);
+  add.forEach(function (x) { inst[x] = "auto"; }); inst[p] = "manual";
+  last = p; mode = { kind: "install", news: all };
+  msg(add.length ? "你只点名装了 <b>" + p + "</b>，apt 自动多装了 " + add.length + " 个依赖包：" + add.join("、") + "。灰色的是系统本来就有的，不用再装。" : "<b>" + p + "</b> 只依赖 libc6，系统早就有了，所以只装它一个。");
+  render();
+}
+function remove(p) {
+  var rest = Object.keys(inst).filter(function (q) { return q !== p && deps(q).indexOf(p) >= 0; });
+  delete inst[p];
+  var o = orphans();
+  var t = prompt("sudo apt remove " + p) + "Reading package lists... Done\nBuilding dependency tree... Done\nReading state information... Done\n";
+  if (o.length) t += "<span class='w'>The following package" + (o.length > 1 ? "s were" : " was") + " automatically installed and " + (o.length > 1 ? "are" : "is") + " no longer required:\n" + wrap(o) + "\nUse 'sudo apt autoremove' to remove " + (o.length > 1 ? "them" : "it") + ".</span>\n";
+  t += "The following packages will be REMOVED:\n  " + p + "\n0 upgraded, 0 newly installed, 1 to remove and 0 not upgraded.\nAfter this operation, " + size(FREE[p]) + " disk space will be freed.\nDo you want to continue? [Y/n] y\nRemoving " + p + " ...\n";
+  out(t, true);
+  last = p; mode = { kind: "remove", orph: o };
+  msg(o.length ? "<b>" + p + "</b> 删掉了，但当初跟着它装进来的 " + o.join("、") + " 还留在系统里（橙色）。apt 提醒你用 <code>sudo apt autoremove</code> 清理。" : "<b>" + p + "</b> 删掉了。它只用到系统自带的库，那些库别的程序也在用，所以不会被清理。");
+  render();
+}
+function autoremove() {
+  var o = orphans();
+  var t = prompt("sudo apt autoremove") + "Reading package lists... Done\nBuilding dependency tree... Done\nReading state information... Done\n";
+  if (!o.length) { t += "0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\n"; out(t, true); msg("没有可以清理的包。"); return; }
+  var k = o.reduce(function (s, x) { return s + (FREE[x] || 0); }, 0);
+  t += "The following packages will be REMOVED:\n" + wrap(o) + "\n0 upgraded, 0 newly installed, " + o.length + " to remove and 0 not upgraded.\nAfter this operation, " + size(k) + " disk space will be freed.\nDo you want to continue? [Y/n] y\n";
+  o.forEach(function (x) { t += "Removing " + x + " ...\n"; delete inst[x]; });
+  out(t, true);
+  mode = { kind: "auto", gone: o };
+  msg("清理掉 " + o.length + " 个没人用的自动安装包，系统恢复干净。注意 libc6 这类系统库从来不会被清理，因为还有几百个程序在用它。");
+  render();
+}
+function nodeHtml(p, depth, seen) {
+  var cls = "node", tag = "";
+  var isNew = mode && mode.kind === "install" && mode.news.indexOf(p) >= 0;
+  var isOrph = mode && mode.kind === "remove" && mode.orph.indexOf(p) >= 0;
+  var isGone = (mode && mode.kind === "remove" && p === last) || (mode && mode.kind === "auto" && mode.gone.indexOf(p) >= 0);
+  if (inst[p] === "sys") { cls += " sys"; tag = "系统已有"; }
+  if (isNew) { cls += " new"; tag = inst[p] === "manual" ? "新装（手动）" : "新装（自动）"; }
+  if (isOrph) { cls += " orphan"; tag = "没人用了"; }
+  if (isGone) { cls += " gone"; tag = "已删除"; }
+  if (depth === 0) cls += " top";
+  var h = "<li><span class='" + cls + "'>" + p + "</span><span class='tag'>" + tag + "</span>";
+  var ds = deps(p);
+  if (ds.length && depth < 3 && inst[p] !== "sys") h += "<ul>" + ds.map(function (d) { return nodeHtml(d, depth + 1); }).join("") + "</ul>";
+  return h + "</li>";
+}
+function render() {
+  var pk = document.getElementById("pks");
+  pk.innerHTML = TOPS.map(function (p) { var on = inst[p] === "manual"; return "<span class='pk'>" + p + " <small style='color:#78909c'>" + D[p].desc + "</small> <button data-i='" + p + "'" + (on ? " disabled" : "") + ">装</button><button data-r='" + p + "'" + (on ? "" : " disabled") + ">卸</button></span>"; }).join("");
+  pk.querySelectorAll("[data-i]").forEach(function (b) { b.onclick = function () { install(b.dataset.i); }; });
+  pk.querySelectorAll("[data-r]").forEach(function (b) { b.onclick = function () { remove(b.dataset.r); }; });
+  var tr = document.getElementById("tree");
+  if (!last) tr.innerHTML = "<span class='note'>先点一个软件的“装”。</span>";
+  else if (mode.kind === "auto") tr.innerHTML = "<ul class='tree'>" + mode.gone.map(function (p) { return nodeHtml(p, 0); }).join("") + "</ul>";
+  else tr.innerHTML = "<ul class='tree'>" + nodeHtml(last, 0) + "</ul>";
+  document.getElementById("treeT").textContent = !last ? "依赖关系树" : mode.kind === "install" ? "sudo apt install " + last + " 的依赖关系树" : mode.kind === "remove" ? "sudo apt remove " + last + " 之后" : "autoremove 清理掉的包";
+  var o = orphans();
+  var names = Object.keys(inst).sort(function (a, b) { var r = { manual: 0, auto: 1, sys: 2 }; return r[inst[a]] - r[inst[b]] || (a < b ? -1 : 1); });
+  document.getElementById("inst").innerHTML = names.map(function (p) { var k = inst[p]; return p + (k === "manual" ? "<span class='m'>手动</span>" : k === "auto" ? "<span class='m " + (o.indexOf(p) >= 0 ? "o" : "a") + "'>" + (o.indexOf(p) >= 0 ? "自动·没人用" : "自动") + "</span>" : "<span class='m a' style='background:#cfd8dc;color:#455a64'>系统</span>"); }).join("<br>");
+}
+document.getElementById("auto").onclick = autoremove;
+document.getElementById("reset").onclick = reset;
+reset();
+})();
+</script>
+<script src="../common/sim.js"></script>
+</body>
+</html>
