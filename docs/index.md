@@ -11,6 +11,22 @@
     对应证书：华为认证 openEuler 工程师（HCIA-openEuler）
 <!-- course:end -->
 
+<!-- showcase:start -->
+## 先玩一玩
+
+<p class="sc-tagline">不装虚拟机，在网页里敲下第一条 Linux 命令</p>
+
+<div class="showcase" aria-label="精选交互动画">
+<ol class="sc-list">
+<li data-sim="sims/terminal/main.html" data-video="assets/showcase/terminal" data-title="网页模拟终端" data-play="40 多条常用命令，配好练习场景。"><img src="assets/showcase/terminal.jpg" alt="网页模拟终端截图" loading="lazy"><p class="sc-hook">打开网页就有一台 Linux，随便敲不怕弄坏</p><p><b>网页模拟终端</b>　40 多条常用命令，配好练习场景。</p><p><a href="sims/terminal/main.html">打开动画</a>　</p></li>
+<li data-sim="sims/linux-layers/main.html" data-video="assets/showcase/linux-layers" data-title="Linux 体系结构洋葱图" data-play="点一层，看它负责什么。"><img src="assets/showcase/linux-layers.jpg" alt="Linux 体系结构洋葱图截图" loading="lazy"><p class="sc-hook">一条命令要穿过几层，才能到达硬件？</p><p><b>Linux 体系结构洋葱图</b>　点一层，看它负责什么。</p><p><a href="sims/linux-layers/main.html">打开动画</a>　<a class="sc-chap" href="chapters/01-intro/" title="第 1 章 认识 Linux 与搭建学习环境">去读第1章 →</a></p></li>
+<li data-sim="sims/distro-tree/main.html" data-video="assets/showcase/distro-tree" data-title="发行版家族树" data-play="点一个发行版，看它的来历和包管理器。"><img src="assets/showcase/distro-tree.jpg" alt="发行版家族树截图" loading="lazy"><p class="sc-hook">Ubuntu、统信 UOS、麒麟是什么亲戚？</p><p><b>发行版家族树</b>　点一个发行版，看它的来历和包管理器。</p><p><a href="sims/distro-tree/main.html">打开动画</a>　<a class="sc-chap" href="chapters/01-intro/" title="第 1 章 认识 Linux 与搭建学习环境">去读第1章 →</a></p></li>
+<li data-sim="sims/pipeline/main.html" data-video="assets/showcase/pipeline" data-title="管道流水线" data-play="每加一节管道，数据少一圈。"><img src="assets/showcase/pipeline.jpg" alt="管道流水线截图" loading="lazy"><p class="sc-hook">一行命令，从上万行日志里揪出访问最多的人</p><p><b>管道流水线</b>　每加一节管道，数据少一圈。</p><p><a href="sims/pipeline/main.html">打开动画</a>　<a class="sc-chap" href="chapters/04-text/" title="第 4 章 文本查看、编辑与处理">去读第4章 →</a></p></li>
+<li data-sim="sims/perm-calc/main.html" data-video="assets/showcase/perm-calc" data-title="权限计算器" data-play="点格子，数字和字母同时变。"><img src="assets/showcase/perm-calc.jpg" alt="权限计算器截图" loading="lazy"><p class="sc-hook">rwxr-xr-x 和 755 到底是什么关系？</p><p><b>权限计算器</b>　点格子，数字和字母同时变。</p><p><a href="sims/perm-calc/main.html">打开动画</a>　<a class="sc-chap" href="chapters/05-users/" title="第 5 章 用户、组与权限">去读第5章 →</a></p></li>
+</ol>
+</div>
+<!-- showcase:end -->
+
 ## 这本书讲什么
 
 你用的网站、手机 App 背后的服务器，训练大模型的 GPU 集群，九成以上跑的是 Linux。做人工智能应用，代码写好以后，总要放到一台 Linux 服务器上去运行：登录服务器、装好环境、让程序在后台一直跑、出了问题看日志找原因。这门课教的就是这些本领。
