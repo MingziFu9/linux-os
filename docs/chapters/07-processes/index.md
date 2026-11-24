@@ -672,6 +672,22 @@ xiaoxu@xinghuo:~$ ~/backup.sh
 
 系统级的定时任务在 `/etc/crontab` 和 `/etc/cron.d/`、`/etc/cron.daily/` 等目录里，格式多一个“用户名”字段。比如 `/etc/cron.daily/` 下的 `apt-compat`、`dpkg`、`man-db` 是系统每天自动做的维护工作。
 
+??? microvideo "思维工具微课｜凌晨的定时任务，跑了没有？　4 分 14 秒"
+
+    <video class="mv-video" controls preload="none" playsinline poster="../../assets/video/l4.jpg">
+      <source src="../../assets/video/l4.mp4" type="video/mp4">
+    </video>
+
+    **这一集的思维工具：把错误当线索。** 什么时候用：没人盯着的自动任务。怎么用：让它留话，定期去看。局限：日志只记它知道的。
+
+    **看完选两件做：**
+
+    - 玩一玩：crontab 翻译器。
+    - 审一审 AI：让它写任务，看有没有存日志。
+    - 想一想自己：查一件“自动”的事。
+
+    <p class="mv-note">本片配音和部分画面由 AI 生成。</p>
+
 ## 7.7 系统启动过程 { #77 }
 
 按下电源键到出现登录提示，大致经过这几步：

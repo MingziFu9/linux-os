@@ -328,6 +328,22 @@ userdel: tmpuser mail spool (/var/mail/tmpuser) not found
 动画：谁能打开这个文件。选择场景、用户和操作，左边显示判断过程，`ls -l` 中实际用到的那一组会高亮；右边是终端里会看到的结果。
 { .sim-caption }
 
+??? microvideo "思维工具微课｜chmod 777，图省事？　4 分 25 秒"
+
+    <video class="mv-video" controls preload="none" playsinline poster="../../assets/video/l3.jpg">
+      <source src="../../assets/video/l3.mp4" type="video/mp4">
+    </video>
+
+    **这一集的思维工具：先留退路。** 什么时候用：给权限、开账号、发钥匙。怎么用：只给刚好够用的。局限：会麻烦一点。
+
+    **看完选两件做：**
+
+    - 玩一玩：权限计算器动画。
+    - 审一审 AI：看它会不会建议 777。
+    - 想一想自己：清一遍手机应用权限。
+
+    <p class="mv-note">本片配音和部分画面由 AI 生成。</p>
+
 ## 5.5 修改权限 { #55 }
 
 ### 5.5.1 `chmod` 字母法 { #551 }

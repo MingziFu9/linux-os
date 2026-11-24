@@ -925,6 +925,22 @@ xiaoxu@xinghuo:~/scripts$ shellcheck clean_safe.sh && echo "没有发现问题"
 4. 用 `shellcheck` 检查写法，但不要指望它检查意图；
 5. 永远不要用 `sudo` 运行没读懂的脚本。
 
+??? microvideo "思维工具微课｜脚本写完，就算完成了吗？　4 分 26 秒"
+
+    <video class="mv-video" controls preload="none" playsinline poster="../../assets/video/l5.jpg">
+      <source src="../../assets/video/l5.mp4" type="video/mp4">
+    </video>
+
+    **这一集的思维工具：验收标准先行。** 什么时候用：写会自动运行的东西。怎么用：先写检查，含出错的情况。局限：想不到的情况查不出。
+
+    **看完选两件做：**
+
+    - 玩一玩：给巡检脚本加检查。
+    - 审一审 AI：用三条检查试它的脚本。
+    - 想一想自己：哪件事只想过顺利时。
+
+    <p class="mv-note">本片配音和部分画面由 AI 生成。</p>
+
 ## 10.11 综合项目：星火 AI 应用上线 { #10-11 }
 
 ### 10.11.1 上线清单 { #10111 }
