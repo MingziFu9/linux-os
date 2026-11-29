@@ -261,6 +261,72 @@ ASSETS = ROOT / "tools" / "assets"
 FS = 1.2                      # 字号放大系数：像素字号 × 0.75 × FS = 磅（投影要看得清）
 
 
+ICON_DIR = ASSETS / "icons"   # Tabler Icons（MIT），白底透明 PNG，生成时按主题色上色
+# 关键词 → 图标（先匹配长词）。要指定图标，在要点开头写 :图标名:，例如 “- :lock: 最小权限”
+ICON_WORDS = sorted({
+    "目标": "target", "说出": "message-circle", "描述": "messages", "解释": "bulb", "计算": "calculator",
+    "实现": "code", "比较": "scale", "读懂": "eye", "会用": "tool", "使用": "tool", "设计": "pencil", "列举": "list-numbers",
+    "分析": "chart-bar", "树立": "flag", "识别": "zoom-in", "说明": "info-circle",
+    "评论": "messages", "好评": "mood-smile", "差评": "mood-sad", "数据集": "database", "数据": "database",
+    "标注": "tag", "标签": "tags", "清洗": "filter", "分词": "abc", "向量": "grid-dots", "TF-IDF": "grid-dots",
+    "训练": "brain", "模型": "brain", "评估": "clipboard-check", "评价": "clipboard-check", "测试": "flask",
+    "上线": "rocket", "规则": "list-check", "机器学习": "robot", "监督": "school", "大模型": "sparkles",
+    "提示词": "message-circle", "零样本": "sparkles", "少样本": "list-numbers", "词典": "book-2", "否定": "ban",
+    "程度": "trending-up", "反讽": "mood-empty", "隐式": "eye-off", "领域": "world", "准确率": "target",
+    "精确率": "zoom-in", "召回率": "search", "F1": "scale", "阈值": "adjustments", "混淆矩阵": "table",
+    "交叉验证": "repeat", "错误分析": "search", "基线": "ruler-measure", "类别不平衡": "scale", "不平衡": "scale",
+    "过拟合": "trending-down", "概率": "percentage", "权重": "scale", "朴素贝叶斯": "math-function",
+    "逻辑回归": "chart-line", "支持向量机": "chart-arrows-vertical", "Sigmoid": "chart-line",
+    "垃圾": "trash", "新闻": "news", "邮件": "mail", "疾病": "stethoscope", "营销": "speakerphone", "外卖": "truck",
+    "网页": "world-www", "小工具": "tools", "速度": "bolt", "可解释": "bulb", "效果": "trophy", "多标签": "tags",
+    "二分类": "arrows-split", "多分类": "layout-grid", "分类": "category", "情感": "mood-smile", "文本": "file-text",
+    "方面": "layout-grid", "JSON": "braces", "格式": "braces", "角色": "user", "任务": "checklist", "流程": "route",
+    "用户": "user", "组员": "users", "组": "users", "账号": "id-badge-2", "密码": "password", "口令": "password",
+    "权限": "lock", "钥匙": "key", "root": "crown", "sudo": "shield-lock", "管理员": "crown", "文件": "file",
+    "目录": "folder", "共享": "folder-share", "删除": "trash", "锁定": "lock", "安全": "shield-check", "服务器": "server",
+    "GPU": "cpu", "终端": "terminal-2", "命令": "terminal-2", "Shell": "terminal-2", "执行": "player-play",
+    "运行": "player-play", "读": "eye", "写": "pencil", "进入": "door-enter", "列出": "list-numbers", "默认": "settings",
+    "umask": "settings", "SUID": "id", "SGID": "hierarchy-2", "粘滞": "lock-access", "继承": "hierarchy-2", "日志": "notes",
+    "Python": "brand-python", "安装": "package", "虚拟环境": "box", "最小": "shield", "多用户": "users-group",
+    "配置文件": "file-code", "配置": "settings", "管理": "settings", "修改": "edit", "特殊": "star", "AI": "sparkles",
+    "实验": "flask", "拓展": "rocket", "必做": "checklist", "选做": "flask-2", "前沿": "rocket", "小结": "list-check",
+    "练习": "pencil", "时间": "clock", "分钟": "clock", "历史": "history", "年": "calendar", "UID": "id",
+    "家目录": "home", "登录": "login", "切换": "switch-horizontal", "加入": "user-plus", "移出": "user-minus",
+    "信息": "info-circle", "加密": "lock", "人人": "users-group", "其他人": "users", "属主": "user", "属组": "users",
+    "777": "alert-triangle", "重新登录": "refresh", "确认": "circle-check", "识别率": "target",
+}.items(), key=lambda kv: -len(kv[0]))
+ICON_RE = re.compile(r"^:([a-z0-9-]+):\s*")
+GENERIC = ["bulb", "target", "star", "flag", "bolt", "puzzle"]
+
+
+def icon_png(name, color):
+    """把图标按颜色上色，返回 PNG 路径；没有这个图标返回 None"""
+    src = ICON_DIR / f"{name}.png"
+    if not name or not src.exists():
+        return None
+    out = BUILD / "figures/icons" / f"{name}-{color}.png"
+    if not out.exists():
+        from PIL import Image
+        alpha = Image.open(src).convert("RGBA").split()[-1]
+        im = Image.new("RGBA", alpha.size, "#" + color)
+        im.putalpha(alpha)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        im.save(out)
+    return out
+
+
+def pick_icon(text, default=None):
+    """要点开头写了 :图标名: 就用它，否则按关键词猜"""
+    m = ICON_RE.match(text or "")
+    if m:
+        return m.group(1)
+    t = re.sub(r"\*\*|`", "", text or "")
+    for k, n in ICON_WORDS:
+        if k in t:
+            return n
+    return default
+
+
 def no_style(shape):
     """去掉形状自带的主题样式（否则 LibreOffice、WPS 会加阴影和描边）"""
     st = shape._element.find(qn("p:style"))
@@ -333,6 +399,7 @@ def add_rich(paragraph, text, size, color=INK, bold=False, strong=None):
 
 def plain_keep(s):
     """去掉链接等标记，但保留 **加粗** 和 `代码`"""
+    s = ICON_RE.sub("", s)
     s = re.sub(r'<sup class="cite">.*?</sup>', "", s)
     s = re.sub(r"\[([^\]]+)\]\([^)]*\)(\{[^}]*\})?", r"\1", s)
     s = re.sub(r"\{ *[.#:a-z][^}]*\}", "", s)
@@ -449,6 +516,22 @@ def circle(slide, x, y, d, fill, text="", size=20, color="FFFFFF"):
         p.alignment = PP_ALIGN.CENTER
         add_rich(p, text, size * 0.75 * FS, color, True)
     return s
+
+
+def icon(slide, name, x, y, size, color):
+    p = icon_png(name, color)
+    if p:
+        slide.shapes.add_picture(str(p), P(x), P(y), P(size), P(size))
+    return p
+
+
+def badge(slide, name, x, y, d, bg, fg="FFFFFF", fallback=""):
+    """圆形底色 + 图标；没有图标时显示 fallback 文字（通常是序号）"""
+    if name and icon_png(name, fg):
+        circle(slide, x, y, d, bg)
+        icon(slide, name, x + d * 0.22, y + d * 0.22, d * 0.56, fg)
+    else:
+        circle(slide, x, y, d, bg, fallback, d * 0.42, fg)
 
 
 def trimmed(path):
@@ -646,11 +729,11 @@ class Deck:
             verb, rest = (m.group(1), m.group(2)) if m else ("", g)
             x, y = 56 + (i % cols) * (gw + 24), top + (i // cols) * (gh + 22)
             rr(s, x, y, gw, gh, GREY_BG, radius=14)
-            circle(s, x + 20, y + gh / 2 - 22, 44, ACCENT, str(i + 1), 20)
+            badge(s, pick_icon(verb or rest), x + 16, y + gh / 2 - 26, 52, ACCENT, fallback=str(i + 1))
             if verb:
                 vw = text_width(verb) * 26 + 28
-                pill = rr(s, x + 80, y + gh / 2 - 18, vw, 36, SOFT, radius=10)
-                txt(s, x + 80, y + gh / 2 - 18, vw, 36, verb, 20, DARK, True, align="c", anchor="m")
+                pill = rr(s, x + 84, y + gh / 2 - 18, vw, 36, SOFT, radius=10)
+                txt(s, x + 84, y + gh / 2 - 18, vw, 36, verb, 20, DARK, True, align="c", anchor="m")
             else:
                 vw = -12
             size = fit_px([rest], gw - vw - 120, gh - 16, 26, 15)
@@ -675,9 +758,12 @@ class Deck:
             card = rr(s, x, 150, w, 300, fill, radius=14, line=ACCENT if on else None, width=3 if on else None)
             col_n = "FFFFFF" if lab else ACCENT
             col_t = "FFFFFF" if lab else INK
-            txt(s, x + 14, 176, w - 28, 40, no or "★", 30 if w > 120 else 24, col_n, True)
-            size = fit_px([name], w - 28, 120, 21, 14)
-            txt(s, x + 14, 230, w - 28, 120, name, size, col_t, True)
+            ic = "flask" if lab else pick_icon(name, "book-2")
+            d = min(64, w - 28)
+            badge(s, ic, x + (w - d) / 2, 172, d, "FFFFFF" if lab else ACCENT, DARK if lab else "FFFFFF")
+            txt(s, x + 10, 256, w - 20, 40, no or "实验", 28 if w > 120 else 22, col_n, True, align="c")
+            size = fit_px([name], w - 20, 130, 21, 14)
+            txt(s, x + 10, 304, w - 20, 130, name, size, col_t, True, align="c")
             if i < n - 1:
                 pass
         hint = self.cfg.get("case")
@@ -696,7 +782,11 @@ class Deck:
             x = 100 + len(no) * 62 + 50
         else:
             x = 100
-        txt(s, x, 210, 1180 - x, 150, name, 52 if text_width(name) < 14 else 42, "1F2933", True, anchor="m")
+        ic = "flask" if name.startswith(self.c.get("lab_section", "本章实验")) else pick_icon(name)
+        if ic and icon_png(ic, ACCENT):
+            circle(s, 960, 150, 260, "FFFFFF")
+            icon(s, ic, 1020, 210, 140, ACCENT)
+        txt(s, x, 210, (900 if ic else 1180) - x, 150, name, 52 if text_width(name) < 12 else 40, "1F2933", True, anchor="m")
         # 进度条：本章各节
         n = len(self.sections)
         if n > 1:
@@ -802,6 +892,7 @@ class Deck:
         codes = [v for k, v in items if k == "code"]
         quizzes = [v for k, v in items if k == "quiz"]
         x, y, w, h = MARGIN, TOP - Inches(0.1), W - 2 * MARGIN, BOTTOM - TOP - Inches(0.05)
+        tops = [v for k, v in items if k == "bullet" and v[0] == 0]
         if quizzes:
             self.quiz(s, quizzes[0])
         elif figs:
@@ -810,10 +901,7 @@ class Deck:
                 for i, (k, v) in enumerate(figs):
                     fh = h // len(figs)
                     self.figure(s, k, v, x, y + i * fh, fw, fh - Inches(0.1))
-                tx = x + fw + Inches(0.3)
-                rr(s, tx / 9525, y / 9525, (w - fw - Inches(0.3)) / 9525, h / 9525, GREY_BG, radius=16)
-                textbox(s, tx + Inches(0.2), y + Inches(0.15), w - fw - Inches(0.7), h - Inches(0.3), text,
-                        anchor=MSO_ANCHOR.MIDDLE)
+                self.icon_list(s, [t for lv, t in text if lv == 0], (x + fw) / 9525 + 24, y / 9525, (w - fw) / 9525 - 24, h / 9525)
             else:
                 fw = w // len(figs)
                 for i, (k, v) in enumerate(figs):
@@ -827,10 +915,178 @@ class Deck:
                 self.table(s, tables[0], x, y, w, h)
             else:
                 self.code(s, codes[0], x, y, w, h)
+        elif text and sd["type"] != "list" and 2 <= len(tops) <= 6 and all(lv <= 1 for lv, _ in text):
+            self.icon_cards(sd["items"], s)
         elif text:
             textbox(s, x, y, w, h, text)
         self.notes(s, sd["notes"])
         return s
+
+    # ---------- 图标卡片（纯要点页自动用） ----------
+    def icon_cards(self, items, s, top=118, bottom=668):
+        cards, cur, extra = [], None, []
+        for k, v in items:
+            if k == "bullet" and v[0] == 0:
+                cur = [v[1], []]
+                cards.append(cur)
+            elif k == "bullet" and cur:
+                cur[1].append(v[1])
+            elif k in ("para", "quote"):
+                extra.append(v)
+        n = len(cards)
+        if extra:
+            band = min(110, 40 + 34 * len(extra))
+            bottom -= band + 16
+            rr(s, 56, bottom + 16, 1168, band, DARK, radius=16)
+            icon(s, "bulb", 80, bottom + 16 + band / 2 - 20, 40, "FFFFFF")
+            txt(s, 140, bottom + 26, 1060, band - 20, "\n".join(extra), fit_px(extra, 1060, band - 20, 24, 15), "FFFFFF",
+                strong=SOFT, anchor="m")
+        gap = 20
+        if n <= 4:
+            w = (1168 - gap * (n - 1)) / n
+            h = bottom - top
+            for i, (t, desc) in enumerate(cards):
+                x = 56 + i * (w + gap)
+                rr(s, x, top, w, h, SOFT if i % 2 == 0 else GREY_BG, radius=18)
+                d = min(110, h * 0.32)
+                badge(s, pick_icon(t, GENERIC[i % len(GENERIC)]), x + w / 2 - d / 2, top + 30, d, ACCENT)
+                ty = top + 50 + d
+                th = 100 if desc else h - d - 70
+                tsize = fit_px([t], w - 40, th, 30, 16)
+                txt(s, x + 20, ty, w - 40, th, t, tsize, "1F2933", True, align="c", anchor="t" if not desc else "m")
+                if desc:
+                    dh = h - d - 70 - th - 10
+                    txt(s, x + 20, ty + th + 10, w - 40, dh, "\n".join(desc), fit_px(desc, w - 40, dh, 22, 13), "455A64", align="c")
+        else:
+            cols = 3 if n > 4 else 2
+            rows = math.ceil(n / cols)
+            w = (1168 - gap * (cols - 1)) / cols
+            h = (bottom - top - gap * (rows - 1)) / rows
+            for i, (t, desc) in enumerate(cards):
+                x, y = 56 + (i % cols) * (w + gap), top + (i // cols) * (h + gap)
+                rr(s, x, y, w, h, SOFT if (i + i // cols) % 2 == 0 else GREY_BG, radius=18)
+                d = min(72, h - 40)
+                badge(s, pick_icon(t, GENERIC[i % len(GENERIC)]), x + 22, y + 22, d, ACCENT)
+                if desc:
+                    txt(s, x + 30 + d, y + 22, w - 52 - d, d, t, fit_px([t], w - 52 - d, d, 28, 16), "1F2933", True, anchor="m")
+                    txt(s, x + 22, y + 34 + d, w - 44, h - d - 50, "\n".join(desc), fit_px(desc, w - 44, h - d - 50, 24, 14), "455A64")
+                else:
+                    txt(s, x + 22, y + 34 + d, w - 44, h - d - 50, t, fit_px([t], w - 44, h - d - 50, 26, 14), INK, True)
+
+    def icon_list(self, s, lines, x, y, w, h):
+        """图旁边的要点：每条一行，前面一个小图标"""
+        n = len(lines)
+        gap = 14
+        rh = min(130, (h - gap * (n - 1)) / max(n, 1))
+        y0 = y + (h - n * rh - gap * (n - 1)) / 2
+        for i, t in enumerate(lines):
+            yy = y0 + i * (rh + gap)
+            rr(s, x, yy, w, rh, GREY_BG, radius=14)
+            badge(s, pick_icon(t, GENERIC[i % len(GENERIC)]), x + 14, yy + rh / 2 - 24, 48, ACCENT)
+            txt(s, x + 76, yy + 6, w - 90, rh - 12, t, fit_px([t], w - 90, rh - 12, 24, 14), INK, anchor="m")
+
+    # ---------- 场景插画页 ----------
+    def scene_slide(self, sd):
+        s = self.new()
+        self.header(s, sd["title"])
+        img = next((v for k, v in sd["items"] if k == "image"), None)
+        path = self.image_path(img[1]) if img else None
+        lines = [v[1] for k, v in sd["items"] if k == "bullet" and v[0] == 0] + [v for k, v in sd["items"] if k in ("para", "quote")]
+        if path:
+            rr(s, 56, 112, 640, 556, "F7EEE5", radius=18)
+            picture(s, path, P(66), P(122), P(620), P(536), trim=False)
+        else:
+            self.missing.add("场景插画")
+            placeholder(s, P(56), P(112), P(640), P(556), f"场景插画 {img[1] if img else ''}")
+        self.icon_list(s, lines, 720, 112, 504, 556)
+        self.notes(s, sd["notes"])
+
+    # ---------- 矩阵图（如混淆矩阵） ----------
+    def matrix_slide(self, sd):
+        s = self.new()
+        self.header(s, sd["title"])
+        rows = next((v for k, v in sd["items"] if k == "table"), [])
+        cells = [[c.strip() for c in r.strip().strip("|").split("|")] for r in rows if not re.match(r"^\|[\s:|-]+\|$", r.strip())]
+        head, body = cells[0][1:], cells[1:]
+        n = len(body)
+        side = [v[1] for k, v in sd["items"] if k == "bullet" and v[0] == 0]
+        gw = 700 if side else 1000
+        x0, y0 = 56 + 170, 170
+        cw, ch = (gw - 170) / len(head), (668 - y0 - 10) / n
+        for j, hd in enumerate(head):
+            txt(s, x0 + j * cw, 118, cw, 46, hd, 22, DARK, True, align="c", anchor="m")
+        for i, r in enumerate(body):
+            txt(s, 56, y0 + i * ch, 160, ch, r[0], 22, DARK, True, align="r", anchor="m")
+            for j, c in enumerate(r[1:]):
+                good = i == j
+                rr(s, x0 + j * cw + 6, y0 + i * ch + 6, cw - 12, ch - 12, GOOD_BG if good else BAD_BG, radius=18)
+                icon(s, "circle-check" if good else "circle-x", x0 + j * cw + 22, y0 + i * ch + 22, 36, GOOD if good else BAD)
+                m = re.match(r"^\*\*([^*]+)\*\*\s*(.*)$", c)
+                big, small = (m.group(1), m.group(2)) if m else (c, "")
+                txt(s, x0 + j * cw + 10, y0 + i * ch + 30, cw - 20, ch * 0.45, big, 54, GOOD if good else BAD, True, align="c", anchor="m")
+                if small:
+                    txt(s, x0 + j * cw + 16, y0 + i * ch + ch * 0.55, cw - 32, ch * 0.35, small, 20, INK, align="c")
+        if side:
+            self.icon_list(s, side, 56 + gw + 30, 118, 1168 - gw - 30, 550)
+        self.notes(s, sd["notes"])
+
+    # ---------- 柱状图 ----------
+    def chart_slide(self, sd):
+        from pptx.chart.data import CategoryChartData
+        from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION, XL_LABEL_POSITION
+        s = self.new()
+        self.header(s, sd["title"])
+        rows = next((v for k, v in sd["items"] if k == "table"), [])
+        cells = [[strip_md(c.strip()) for c in r.strip().strip("|").split("|")] for r in rows if not re.match(r"^\|[\s:|-]+\|$", r.strip())]
+        head, body = cells[0], cells[1:]
+        num = lambda v: float(re.sub(r"[^\d.\-]", "", v) or 0)
+        cd = CategoryChartData()
+        cd.categories = [r[0] for r in body]
+        for j in range(1, len(head)):
+            cd.add_series(head[j], [num(r[j]) for r in body])
+        side = [v[1] for k, v in sd["items"] if k == "bullet" and v[0] == 0]
+        gw = 760 if side else 1168
+        gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, P(56), P(116), P(gw), P(552), cd)
+        ch = gf.chart
+        ch.has_legend = len(head) > 2
+        if ch.has_legend:
+            ch.legend.position = XL_LEGEND_POSITION.TOP
+            ch.legend.include_in_layout = False
+            ch.legend.font.size = Pt(14)
+        palette = [ACCENT, DARK, "90A4AE", "F59E0B"]
+        for i, ser in enumerate(ch.series):
+            ser.format.fill.solid()
+            ser.format.fill.fore_color.rgb = rgb(palette[i % len(palette)])
+            ser.data_labels.show_value = True
+            ser.data_labels.font.size = Pt(14)
+            ser.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
+        ch.category_axis.tick_labels.font.size = Pt(16)
+        ch.value_axis.tick_labels.font.size = Pt(12)
+        ch.value_axis.has_major_gridlines = False
+        ch.plots[0].gap_width = 60
+        if side:
+            self.icon_list(s, side, 56 + gw + 24, 116, 1168 - gw - 24, 552)
+        self.notes(s, sd["notes"])
+
+    # ---------- 时间线 ----------
+    def timeline_slide(self, sd):
+        s = self.new()
+        self.header(s, sd["title"])
+        ev = [v[1] for k, v in sd["items"] if k == "bullet" and v[0] == 0]
+        n = len(ev)
+        w = 1168 / n
+        rr(s, 56, 386, 1168, 8, ACCENT, radius=4)
+        for i, e in enumerate(ev):
+            m = re.match(r"^\*\*([^*]+)\*\*\s*(.*)$", e)
+            when, what = (m.group(1), m.group(2)) if m else ("", e)
+            cx = 56 + w * i + w / 2
+            badge(s, pick_icon(what, "flag"), cx - 34, 356, 68, ACCENT if "**" not in what else DARK)
+            up = i % 2 == 0
+            txt(s, cx - w / 2 + 6, 300 if up else 440, w - 12, 44, when, 28, ACCENT, True, align="c", anchor="b" if up else "t")
+            txt(s, cx - w / 2 + 6, 150 if up else 490, w - 12, 140, what, fit_px([what], w - 12, 140, 24, 14), INK,
+                align="c", anchor="b" if up else "t")
+        self.notes(s, sd["notes"])
+
 
     # ---------- 课堂练习 ----------
     def quiz(self, s, n):
@@ -899,8 +1155,10 @@ class Deck:
         lines = [v[1] for k, v in sd["items"] if k == "bullet"] + [v for k, v in sd["items"] if k in ("para", "quote")]
         q, hints = (lines[0], lines[1:]) if lines else (sd["title"], [])
         txt(s, 90, 110, 1100, 34, (self.cur_section + "  " if self.cur_section else "") + sd["title"], 22, "C9D1E6")
-        size = fit_px([q], 1100, 280, 58, 34)
-        txt(s, 90, 180, 1100, 300, q, size, "FFFFFF", True, strong=SOFT, spacing=1.3, anchor="m")
+        circle(s, 1010, 70, 220, "FFFFFF")
+        icon(s, "question-mark", 1055, 115, 130, DARK)
+        size = fit_px([q], 860, 300, 58, 30)
+        txt(s, 90, 170, 860, 320, q, size, "FFFFFF", True, strong=SOFT, spacing=1.3, anchor="m")
         if hints:
             rect(s, P(90), P(520), P(5), P(36 * len(hints)), "FFFFFF")
             txt(s, 112, 518, 1060, 40 * len(hints), "\n".join(hints), 22, "E3E8F4", strong="FFFFFF")
@@ -920,8 +1178,12 @@ class Deck:
             v, u = (m.group(1), m.group(2)) if m else ("", b)
             x = 56 + i * (w + gap)
             rr(s, x, 150, w, 300, GREY_BG if i else SOFT, radius=18)
-            vs = min(84, (w - 48) / (len(v) * 0.62 * FS))
-            txt(s, x + 24, 180, w - 48, 130, v, vs, ACCENT, True, anchor="m")
+            ic = pick_icon(u)
+            u = ICON_RE.sub("", u, count=1).strip()
+            if ic:
+                badge(s, ic, x + 24, 170, 48, ACCENT)
+            vs = min(84, (w - 48) / (len(v) * 0.72 * FS))
+            txt(s, x + 24, 220, w - 48, 100, v, vs, ACCENT, True, anchor="m")
             txt(s, x + 24, 330, w - 48, 110, u, fit_px([u], w - 48, 100, 24, 15), "455A64")
         if rest:
             txt(s, 56, 490, 1168, 160, "\n".join(rest), 22, INK)
@@ -956,7 +1218,12 @@ class Deck:
             fill, head = (BAD_BG, BAD) if bad else (GOOD_BG, GOOD) if good else ((SOFT, DARK) if i % 2 == 0 else (GREY_BG, INK))
             x = 56 + i * (w + gap)
             rr(s, x, top, w, ch, fill, radius=18)
-            txt(s, x + 28, top + 22, w - 56, 44, t, 28, head, True, strong=head)
+            ic = "circle-x" if bad else "circle-check" if good else pick_icon(t)
+            if ic and icon_png(ic, head):
+                icon(s, ic, x + 26, top + 22, 40, head)
+                txt(s, x + 76, top + 22, w - 100, 44, re.sub(r"^[✗✓×√]\s*", "", t), 28, head, True, strong=head, anchor="m")
+            else:
+                txt(s, x + 28, top + 22, w - 56, 44, t, 28, head, True, strong=head)
             if col["lines"]:
                 tf = textbox(s, P(x + 24), P(top + 88), P(w - 48), P(ch - 100), col["lines"], size=size)
                 if bad or good:
@@ -987,12 +1254,14 @@ class Deck:
         for i, (title, desc) in enumerate(steps):
             x = 56 + i * (w + gap)
             rr(s, x, top, w, hgt, SOFT if i % 2 == 0 else GREY_BG, radius=18)
-            circle(s, x + w / 2 - 30, top + 26, 60, ACCENT, str(i + 1), 26)
+            d = min(84, w - 40)
+            badge(s, pick_icon(title), x + w / 2 - d / 2, top + 24, d, ACCENT, fallback=str(i + 1))
+            txt(s, x + 16, top + 30 + d, w - 32, 24, f"第 {i + 1} 步", 15, MUTED, align="c")
             tsize = fit_px([title], w - 32, 70, 24, 15)
-            txt(s, x + 16, top + 104, w - 32, 70, title, tsize, "1F2933", True, align="c")
+            txt(s, x + 16, top + 58 + d, w - 32, 70, title, tsize, "1F2933", True, align="c")
             if desc:
-                dsize = fit_px(desc, w - 36, hgt - 200, 22, 13)
-                txt(s, x + 18, top + 184, w - 36, hgt - 200, "\n".join(desc), dsize, "455A64", align="c")
+                dsize = fit_px(desc, w - 36, hgt - 230, 22, 13)
+                txt(s, x + 18, top + 214, w - 36, hgt - 230, "\n".join(desc), dsize, "455A64", align="c")
             if i < n - 1:
                 arrow = rr(s, x + w + 6, top + hgt / 2 - 12, gap - 12, 24, ACCENT, shape=MSO_SHAPE.RIGHT_ARROW)
         if rest:
@@ -1011,18 +1280,22 @@ class Deck:
         rr(s, 56, 112, 1168, 180, DARK, radius=18)
         m = re.match(r"^(.*?)\s*[（(]([A-Za-z][^）)]*)[）)]\s*$", term)
         name, en = (m.group(1), m.group(2)) if m else (term, "")
-        txt(s, 90, 124, 1100, 56, name, 38, "FFFFFF", True)
+        ic = pick_icon(term)
+        if ic:
+            icon(s, ic, 1110, 130, 84, SOFT)
+        txt(s, 90, 124, 1000, 56, name, 38, "FFFFFF", True)
         if en:
             txt(s, 90, 186, 1100, 24, en, 16, "C9D1E6")
         if defs:
-            txt(s, 90, 220, 1100, 66, "\n".join(defs), fit_px(defs, 1100, 66, 22, 15), "FFFFFF", strong=SOFT, anchor="m")
+            txt(s, 90, 220, 1000, 66, "\n".join(defs), fit_px(defs, 1000, 66, 22, 15), "FFFFFF", strong=SOFT, anchor="m")
         bw = 700 if quotes else 1168
         if bullets:
             textbox(s, P(64), P(320), P(bw - 20), P(350), bullets, size=fit_size(bullets, P(bw - 20), P(340), 24, 14))
         if quotes:
             x = 56 + bw + 24
             rr(s, x, 320, 1224 - x, 350, SOFT, radius=18)
-            txt(s, x + 26, 338, 1224 - x - 52, 30, "打个比方", 18, ACCENT, True)
+            icon(s, "bulb", x + 24, 336, 30, ACCENT)
+            txt(s, x + 60, 338, 1224 - x - 86, 30, "打个比方", 18, ACCENT, True)
             txt(s, x + 26, 378, 1224 - x - 52, 280, "\n".join(quotes), fit_px(quotes, 1224 - x - 52, 270, 23, 14), INK)
         self.notes(s, sd["notes"])
 
@@ -1042,6 +1315,7 @@ class Deck:
         num = re.match(r"(\d+)\s*(.*)", minutes)
         txt(s, 56, 250, 230, 110, num.group(1) if num else "⏱", 84, "FFFFFF", True, align="c", anchor="m")
         txt(s, 56, 360, 230, 40, (num.group(2) or "分钟") if num else minutes, 24, "FFFFFF", align="c")
+        icon(s, "users-group", 131, 150, 80, "FFFFFF")
         txt(s, 56, 560, 230, 60, "计时开始", 18, SOFT, align="c")
         n = len(lines)
         gap = 16
@@ -1049,7 +1323,7 @@ class Deck:
         for i, l in enumerate(lines):
             y = 120 + i * (h + gap)
             rr(s, 316, y, 908, h, GREY_BG, radius=14)
-            circle(s, 336, y + h / 2 - 22, 44, "FFFFFF", str(i + 1), 20, ACCENT)
+            circle(s, 336, y + h / 2 - 22, 44, ACCENT, str(i + 1), 20)
             txt(s, 400, y, 800, h, l, fit_px([l], 800, h - 12, 24, 15), INK, anchor="m")
         self.notes(s, sd["notes"])
 
@@ -1073,7 +1347,8 @@ class Deck:
             rr(s, x, 120, w, 92, DARK if not ext else "607D8B", radius=18)
             rect(s, P(x), P(180), P(w), P(32), DARK if not ext else "607D8B")
             no = name if name.startswith(self.c.get("lab_word", "实验")) else f"{self.c.get('lab_word', '实验')} {name}"
-            txt(s, x + 24, 136, w - 48, 40, no, 28, "FFFFFF", True)
+            icon(s, "flask" if not ext else "rocket", x + w - 70, 134, 46, "FFFFFF")
+            txt(s, x + 24, 136, w - 96, 40, no, 28, "FFFFFF", True)
             txt(s, x + 24, 176, w - 48, 30, kind.replace("★", "★ ").replace("☆", "☆ ").strip(), 17, "E3E8F4")
             txt(s, x + 24, 236, w - 48, 220, what, fit_px([what], w - 48, 200, 28, 16), "1F2933", True)
             if dur:
@@ -1231,6 +1506,7 @@ class Deck:
         lines = [v[1] for k, v in sd["items"] if k == "bullet"]
         last = lines[-1] if lines and re.match(r"^第 *\d+ *章", lines[-1]) else ""
         body = [l for l in lines if l != last]
+        icon(s, "player-track-next", 1040, 420, 180, ACCENT)
         txt(s, 90, 90, 1100, 40, "下一章预告", 26, "C9D1E6")
         if last:
             txt(s, 90, 140, 1100, 90, last.replace("**", ""), 46, "FFFFFF", True)
@@ -1245,13 +1521,58 @@ class Deck:
     LAYOUTS = {"story": "story_slide", "question": "question_slide", "number": "number_slide",
                "compare": "compare_slide", "steps": "steps_slide", "concept": "concept_slide",
                "activity": "activity_slide", "lab": "lab_slide", "codex": "codex_slide",
-               "terminal": "terminal_slide", "highlight": "highlight_slide", "next": "next_slide"}
+               "terminal": "terminal_slide", "highlight": "highlight_slide", "next": "next_slide",
+               "scene": "scene_slide", "matrix": "matrix_slide", "chart": "chart_slide", "timeline": "timeline_slide",
+               "cards": "cards_slide"}
+
+    def cards_slide(self, sd):
+        s = self.new()
+        self.header(s, sd["title"])
+        self.icon_cards(sd["items"], s)
+        self.notes(s, sd["notes"])
+
+    # ---------- 讲课时长 ----------
+    MINUTES = {"story": 3, "question": 2, "number": 2, "compare": 2, "mistake": 2.5, "steps": 2.5, "concept": 2.5,
+               "lab": 2, "codex": 3, "terminal": 2.5, "highlight": 2.5, "scene": 2, "matrix": 3, "chart": 2,
+               "timeline": 2, "cards": 2}
+
+    def minutes(self, sd):
+        m = re.search(r"【建议\s*([\d.]+)\s*分钟】", sd.get("notes", ""))
+        if m:
+            return float(m.group(1))
+        kinds = {k for k, _ in sd.get("items", [])}
+        if sd.get("kind") == "section":
+            return 0.3
+        if sd["type"] == "activity":
+            t = re.search(r"时间[：: ]*(\d+)", "\n".join(v[1] if k == "bullet" else str(v) for k, v in sd["items"]))
+            return float(t.group(1)) if t else 5
+        if "quiz" in kinds:
+            return 1.5
+        if "sim" in kinds:
+            return 4
+        if sd["title"] == "学习目标":
+            return 1
+        if sd["title"] == "下一章预告":
+            return 1
+        return self.MINUTES.get(sd["type"], 2 if kinds & {"table", "mermaid", "code", "image"} else 1.5)
+
+    def stamp(self, sd):
+        """在这页备注最前面写上建议用时，并累计"""
+        mins = self.minutes(sd)
+        self.total += mins
+        slide = self.prs.slides[-1]
+        tf = slide.notes_slide.notes_text_frame
+        old = tf.text
+        if "【建议" not in old:
+            tf.text = f"【建议 {mins:g} 分钟】" + ("\n" + old if old else "")
+        return mins
 
     def build(self, slides):
         for sd in slides:
             if sd["kind"] == "section":
                 m = re.match(r"^(\d+(?:\.\d+)*) +(.*)$", sd["title"])
                 self.sections.append((m.group(1), m.group(2)) if m else ("", sd["title"]))
+        self.total = 0
         self.title_slide()
         mapped = False
         for sd in slides:
@@ -1261,9 +1582,12 @@ class Deck:
                 self.cur_section = m.group(1) if m else ""
                 if not mapped and self.cfg.get("map", True) and self.sections:
                     self.map_slide()
+                    self.total += 1
                     mapped = True
                 s = self.section_slide(sd["title"])
                 self.notes(s, sd["notes"])
+                self.stamp(sd)
+                continue
             elif t == "mistake":
                 self.compare_slide(sd, mistake=True)
             elif t in self.LAYOUTS:
@@ -1279,6 +1603,7 @@ class Deck:
                 self.lab_slide(sd)
             else:
                 self.content_slide(sd)
+            self.stamp(sd)
         self.finish_page_numbers()
         return self.prs
 
@@ -1297,7 +1622,7 @@ def build(num):
     out.parent.mkdir(parents=True, exist_ok=True)
     prs.save(out)
     note = f"（缺少{'、'.join(sorted(deck.missing))}）" if deck.missing else ""
-    print(f"已生成 {out.relative_to(ROOT)}，共 {deck.page} 页{note}")
+    print(f"已生成 {out.relative_to(ROOT)}，共 {deck.page} 页，建议讲课约 {deck.total:.0f} 分钟{note}")
 
 
 if __name__ == "__main__":
