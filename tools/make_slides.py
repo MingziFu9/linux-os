@@ -258,7 +258,16 @@ DARK = "1E2A5A"
 GREY_BG, GOOD_BG, GOOD, BAD_BG, BAD = "F3F5F7", "ECFDF5", "047857", "FEF2F2", "B91C1C"
 HL_COLORS = ["FDE68A", "BFDBFE", "BBF7D0", "FBCFE8", "DDD6FE", "FED7AA"]
 ASSETS = ROOT / "tools" / "assets"
-FS = 1.2                      # 字号放大系数：像素字号 × 0.75 × FS = 磅（投影要看得清）
+FS = 1.0
+
+
+def eff(px):
+    """字号阶梯：小字放大（投影看得清），大字收敛（不显得粗笨）。输入设计稿像素字号，返回实际像素字号"""
+    return px * 1.2 if px <= 20 else 24 + (px - 20) * 0.7
+
+
+def inv_eff(px):
+    return px / 1.2 if px <= 24 else 20 + (px - 24) / 0.7
 
 
 ICON_DIR = ASSETS / "icons"   # Tabler Icons（MIT），白底透明 PNG，生成时按主题色上色
@@ -382,8 +391,11 @@ def highlight_run(run, color):
 
 def add_rich(paragraph, text, size, color=INK, bold=False, strong=None):
     """支持 **加粗**（加粗并用强调色）和 `代码`；strong 指定加粗部分的颜色"""
-    for part in re.split(r"(\*\*[^*]+\*\*|`[^`]+`)", plain_keep(text)):
+    for part in re.split(r"(\*\*[^*\v]+\*\*|`[^`\v]+`|\v)", plain_keep(text)):
         if not part:
+            continue
+        if part == "\v":
+            paragraph.add_line_break()
             continue
         run = paragraph.add_run()
         if part.startswith("**"):
@@ -413,7 +425,119 @@ def text_width(s):
     return sum(1 if ord(ch) > 0x2E80 else 0.55 for ch in s)
 
 
-def fit_size(lines, width, height, biggest=28, smallest=14):
+def char_w(ch):
+    """单个字符的显示宽度（汉字和全角标点为 1）"""
+    return 1 if ord(ch) > 0x2E80 else 0.55
+
+
+BREAK_AFTER = "，。、；：！？）」』”,.;:!?) "
+
+
+def word_bounds(plain_text):
+    """可以断行的位置（在第 i 个字符之前）：用 jieba 分词，避免把一个词拆到两行；没装 jieba 时每个字之间都可以断"""
+    try:
+        import jieba
+        jieba.setLogLevel(60)
+        pos, out = 0, set()
+        for w in jieba.cut(plain_text):
+            pos += len(w)
+            out.add(pos)
+        return out
+    except ImportError:
+        return set(range(len(plain_text) + 1))
+
+
+def balance(text, width_px, size_px, min_last=3):
+    """避免“一个字占一行”：估算会折成几行，最后一行太短（或刚好卡在一行边缘）时，在接近等分的词边界手动断行（\v 表示行内换行）。
+
+    不在 `代码` 里、不在英文单词中间、不在词语中间断；每段比一行能放的字少一点，保证不会再被自动折行。"""
+    if not text or "\v" in text or size_px <= 0:
+        return text
+    real = width_px / size_px * 0.97          # 估计每行实际能放的字数
+    cap = real * 0.92                          # 手动断行时每段的上限
+    total = sum(char_w(c) for c in re.sub(r"\*\*|`", "", text)) + 0.08 * sum(len(m) for m in re.findall(r"`([^`]*)`", text))
+    if total <= real * 0.9 or cap < 2:
+        return text
+    n = max(2, math.ceil(total / real))
+    last = total - (n - 1) * real
+    if total <= real * 0.9 or (n >= 2 and total > real and last >= max(min_last, real * 0.3)):
+        return text
+    n = max(n, math.ceil(total / cap))
+    # 去掉 ** 后的纯文本，记录每个字符在原文中的位置、是否在代码里
+    plain, idx, incode = [], [], []
+    i, code = 0, False
+    while i < len(text):
+        if text.startswith("**", i) and not code:
+            i += 2
+            continue
+        if text[i] == "`":
+            code = not code
+            i += 1
+            continue
+        plain.append(text[i]); idx.append(i); incode.append(code)
+        i += 1
+    ps = "".join(plain)
+    bounds = word_bounds(ps)
+    cands, acc = [], 0.0
+    for j, ch in enumerate(plain):
+        acc += char_w(ch) + (0.08 if incode[j] else 0)     # 等宽字体的英文更宽一点
+        k = j + 1
+        if k >= len(plain):
+            break
+        nxt = plain[k]
+        if incode[j] and incode[k]:
+            continue
+        if ch.isascii() and nxt.isascii() and ch != " " and nxt != " ":
+            continue                                   # 英文、数字、命令连在一起的部分只在空格处断
+        if nxt in BREAK_AFTER:
+            continue
+        if not (ch.isascii() or nxt.isascii()) and k not in bounds and ch not in BREAK_AFTER:
+            continue
+        cands.append((acc, k, ch in BREAK_AFTER))
+    cuts, start_w = [], 0.0
+    target = total / n
+    for m in range(1, n):
+        goal = target * m
+        best = None
+        for w_, k, punct in cands:
+            if w_ <= start_w or w_ - start_w > cap:
+                continue
+            score = abs(w_ - goal) - (1.5 if punct else 0)
+            if best is None or score < best[0]:
+                best = (score, k, w_)
+        if best is None:
+            return text
+        cuts.append(best[1])
+        start_w = best[2]
+    if total - start_w > cap:
+        return text
+    # 把纯文本位置换回原文位置，在原文中插入 \v（若落在 ** 之内，要先闭合再重开）
+    out, prev = [], 0
+    for k in cuts:
+        pos = idx[k]
+        while True:                                    # 断点前紧挨着的开头标记（` 或 **）跟到下一行
+            if pos >= 1 and text[pos - 1] == "`" and text[:pos - 1].count("`") % 2 == 0:
+                pos -= 1
+            elif pos >= 2 and text[pos - 2:pos] == "**" and text[:pos - 2].count("**") % 2 == 0:
+                pos -= 2
+            else:
+                break
+        out.append(text[prev:pos].rstrip(" "))
+        prev = pos
+    out.append(text[prev:].lstrip(" "))
+    fixed = []
+    for seg in out:
+        if fixed and fixed[-1].count("**") % 2 == 1:
+            if fixed[-1].endswith("**"):          # 断点正好在加粗开头：把开头标记移到下一段
+                fixed[-1] = fixed[-1][:-2]
+            else:
+                fixed[-1] += "**"
+            seg = "**" + seg
+        fixed.append(seg)
+    return "\v".join(fixed)
+
+
+def fit_size(lines, width, height, biggest=24, smallest=15):
     """找一个让全部文字放得下的字号（磅）。lines: [(缩进层级, 文本)]"""
     for size in range(biggest, smallest - 1, -1):
         per_line = (width / 12700 - 20) / size          # 每行能放多少个汉字（EMU → 磅）
@@ -433,7 +557,7 @@ def text_need(lines, width, size):
 
 def fit_px(texts, w, h, biggest, smallest=12, gap=0.5):
     """fit_size 的像素版：返回字号（像素）"""
-    return fit_size([(0, t) for t in texts], P(w), P(h), int(biggest * 0.75 * FS), max(int(smallest * 0.75 * FS), 8)) / 0.75 / FS
+    return inv_eff(fit_size([(0, t) for t in texts], P(w), P(h), int(eff(biggest) * 0.75), max(int(eff(smallest) * 0.75), 8)) / 0.75)
 
 
 def textbox(slide, x, y, w, h, lines, size=None, color=INK, bullets=True, anchor=MSO_ANCHOR.TOP):
@@ -446,12 +570,17 @@ def textbox(slide, x, y, w, h, lines, size=None, color=INK, bullets=True, anchor
         p.space_after = Pt(size * 0.45)
         p.line_spacing = 1.15
         p.alignment = PP_ALIGN.LEFT
-        if bullets:
+        if bullets:                                    # 悬挂缩进：折行后和第一行文字对齐
+            pPr = p._p.get_or_add_pPr()
+            hang = int(Pt(size * (0.6 if lv == 0 else 0.9) * 1.25))
+            pPr.set("marL", str(hang + int(Pt(size * 1.6 * lv))))
+            pPr.set("indent", str(-hang))
             mark = "■ " if lv == 0 else "– "
             r = p.add_run()
-            r.text = "    " * lv + mark
+            r.text = mark
             style_run(r, size * (0.6 if lv == 0 else 0.9), ACCENT if lv == 0 else MUTED)
-        add_rich(p, text, size - 2 * lv, color)
+        indent = (1.6 * lv + (0.8 if bullets else 0)) * (size / 0.75)
+        add_rich(p, balance(plain_keep(text), w / 9525 - 10 - indent, (size - 2 * lv) / 0.75), size - 2 * lv, color)
     return tf
 
 
@@ -471,7 +600,7 @@ def txt(slide, x, y, w, h, text, size, color=INK, bold=False, align="l", anchor=
         p = tf.paragraphs[0] if k == 0 else tf.add_paragraph()
         p.alignment = {"l": PP_ALIGN.LEFT, "c": PP_ALIGN.CENTER, "r": PP_ALIGN.RIGHT}[align]
         p.line_spacing = spacing
-        add_rich(p, line, size * 0.75 * FS, color, bold, strong)
+        add_rich(p, balance(plain_keep(line), w, eff(size)), eff(size) * 0.75, color, bold, strong)
     return tf
 
 
@@ -514,7 +643,7 @@ def circle(slide, x, y, d, fill, text="", size=20, color="FFFFFF"):
         tf.vertical_anchor = MSO_ANCHOR.MIDDLE
         p = tf.paragraphs[0]
         p.alignment = PP_ALIGN.CENTER
-        add_rich(p, text, size * 0.75 * FS, color, True)
+        add_rich(p, text, eff(size) * 0.75, color, True)
     return s
 
 
@@ -795,7 +924,7 @@ class Deck:
         no, name = (m.group(1), m.group(2)) if m else ("", title)
         if no:
             txt(s, 100, 210, 400, 150, no, 100, ACCENT, True, anchor="m")
-            x = 100 + len(no) * 62 + 50
+            x = 100 + int(text_width(no) * eff(100) * 0.78) + 64
         else:
             x = 100
         ic = "flask" if name.startswith(self.c.get("lab_section", "本章实验")) else pick_icon(name)
@@ -1223,9 +1352,9 @@ class Deck:
         n = max(1, len(cols))
         gap = 28
         w = (1168 - gap * (n - 1)) / n
-        size = min([fit_size(c["lines"], P(w - 56), P(440), 26, 14) for c in cols if c["lines"]] or [24])
+        size = min([fit_size(c["lines"], P(w - 56), P(440), 22, 15) for c in cols if c["lines"]] or [24])
         need = max([text_need(c["lines"], P(w - 56), size) for c in cols] or [0]) / 0.75   # 像素
-        ch = min(555, max(260, need + 110))
+        ch = min(555, max(260, need * 1.15 + 120))
         top = 115 + (555 - ch) / 3
         for i, col in enumerate(cols):
             t = col["title"]
