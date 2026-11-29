@@ -1,0 +1,54 @@
+# 课程思政 · 思维工具微课（与网页教材中嵌入的微课一一对应）
+# 生成课件时，本章有微课的，会在对应小节末尾自动加一页“思维工具微课”，也可在底稿里写 !ideology 编号 指定位置。
+# 微课重做或换链接时只改这里：video 是网页教材里的视频路径（相对 site_url），cover 是封面截图。
+- id: L1
+  title: 一个学生的业余项目，怎么撑起了全世界的服务器？
+  tool: 权衡表
+  duration: '4:45'
+  summary: 从 Linux 的诞生看开源与闭源的得失，学会用权衡表比较几条都有道理的路。
+  chapter: 1
+  section: '1.2'
+  section_title: Linux 的来历
+  video: assets/video/l1.mp4
+  cover: images/ideology/l1.jpg
+- id: L2
+  title: rm -rf 之前，停一秒
+  tool: 先留退路
+  duration: '4:44'
+  summary: 一次误删主服务器数据的真实事故，提醒执行危险命令前先确认、先备份。
+  chapter: 3
+  section: '3.2'
+  section_title: 新建与删除
+  video: assets/video/l2.mp4
+  cover: images/ideology/l2.jpg
+- id: L3
+  title: chmod 777，图省事？
+  tool: 先留退路
+  duration: '4:25'
+  summary: 把权限改成 777 让网站能用了，却给攻击者留了门：省事之前先想退路。
+  chapter: 5
+  section: '5.4'
+  section_title: 文件权限
+  video: assets/video/l3.mp4
+  cover: images/ideology/l3.jpg
+  ask: 看完说说：你遇到 Permission denied 时，第一反应是什么？改 777 之前，该先想好哪条退路？
+- id: L4
+  title: 凌晨的定时任务，跑了没有？
+  tool: 把错误当线索
+  duration: '4:14'
+  summary: 备份任务一个月从没成功过却没人知道，学会从日志和报错里找线索。
+  chapter: 7
+  section: '7.6'
+  section_title: 定时任务 cron
+  video: assets/video/l4.mp4
+  cover: images/ideology/l4.jpg
+- id: L5
+  title: 脚本写完，就算完成了吗？
+  tool: 验收标准先行
+  duration: '4:26'
+  summary: 脚本在一台机器上没问题，换台机器却删光了文件：先定好验收标准再动手。
+  chapter: 10
+  section: '10.10'
+  section_title: AI 与 Linux：审查 AI 写的脚本
+  video: assets/video/l5.mp4
+  cover: images/ideology/l5.jpg

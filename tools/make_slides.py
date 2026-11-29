@@ -224,8 +224,8 @@ def parse_deck(src):
             m = re.match(r"^( *)(?:[-*]|\d+\.) +(.*)$", line)
             if m:
                 cur["items"].append(("bullet", (len(m.group(1)) // 2, m.group(2))))
-            elif re.match(r"^!(sim|mermaid|quiz) +(\S+)", line):
-                k, v = re.match(r"^!(sim|mermaid|quiz) +(\S+)", line).groups()
+            elif re.match(r"^!(sim|mermaid|quiz|ideology) +(\S+)", line):
+                k, v = re.match(r"^!(sim|mermaid|quiz|ideology) +(\S+)", line).groups()
                 cur["items"].append((k, v))
             elif re.match(r"^!\[([^\]]*)\]\(([^)]+)\)", line):
                 cur["items"].append(("image", re.match(r"^!\[([^\]]*)\]\(([^)]+)\)", line).groups()))
@@ -578,6 +578,20 @@ def placeholder(slide, x, y, w, h, text):
     add_rich(p, text, 16, MUTED)
 
 
+def load_ideology(num):
+    """slides/ideology.yml：课程思政 · 思维工具微课清单，返回本章的条目"""
+    f = SLIDES / "ideology.yml"
+    if not f.exists():
+        return []
+    import yaml
+    return [e for e in (yaml.safe_load(f.read_text(encoding="utf-8")) or []) if int(e.get("chapter", 0)) == num]
+
+
+def video_minutes(d):
+    m = re.match(r"^(\d+):(\d+)$", str(d or ""))
+    return int(m.group(1)) + int(m.group(2)) / 60 if m else 5
+
+
 def split_speaker(text):
     m = re.match(r"^\*{0,2}([^：:*]{1,6})\*{0,2}[：:]\s*(.+)$", text)
     return (m.group(1), m.group(2)) if m else ("", text)
@@ -611,6 +625,8 @@ class Deck:
         self.sections = []             # [(编号, 名称)]
         self.cur_section = ""
         self.logo = ASSETS / "studio-logo.png"
+        self.ideology = load_ideology(ch["num"])   # 本章的课程思政微课
+        self.ideology_done = set()
 
     # ---------- 素材 ----------
     def asset(self, name):
@@ -1525,6 +1541,62 @@ class Deck:
                "scene": "scene_slide", "matrix": "matrix_slide", "chart": "chart_slide", "timeline": "timeline_slide",
                "cards": "cards_slide"}
 
+    # ---------- 课程思政 · 思维工具微课 ----------
+    def ideology_slide(self, e, notes=""):
+        """左边视频封面（点击播放），右边标题、思维工具、简介、讨论题和二维码"""
+        s = self.new()
+        self.header(s, "课程思政 · 思维工具微课", tag="课程思政")
+        url = site_url(self.c) + e["video"]
+        cover = self.asset(e.get("cover"))
+        x, y, w, h = 56, 118, 680, 383
+        rr(s, x - 6, y - 6, w + 12, h + 12, DARK, radius=16)
+        if cover:
+            pic = picture(s, cover, P(x), P(y), P(w), P(h), trim=False, cover=True)
+            pic.click_action.hyperlink.address = url
+        else:
+            self.missing.add("微课封面")
+            placeholder(s, P(x), P(y), P(w), P(h), f"微课封面 {e.get('cover', '')}")
+        play = rr(s, x + 20, y + h - 100, 80, 80, ACCENT, shape=MSO_SHAPE.OVAL)
+        play.click_action.hyperlink.address = url
+        icon(s, "player-play", x + 42, y + h - 78, 36, "FFFFFF")
+        pill = rr(s, x + w - 104, y + h - 46, 92, 34, "1F2933", radius=17)
+        txt(s, x + w - 104, y + h - 46, 92, 34, e.get("duration", ""), 18, "FFFFFF", True, align="c", anchor="m")
+        where = f"网页教材第 {e['chapter']} 章 · {e['section']} {e.get('section_title', '')} 末尾"
+        txt(s, x, 520, w, 28, f"微课 {e['id']} · {where}", 16, MUTED)
+        txt(s, x, 550, w, 24, "点击封面播放（需联网）；视频片头片尾标有 AI 生成", 14, MUTED)
+        # 右侧
+        rx, rw = 772, 452
+        tool = e.get("tool", "")
+        tw = min(rw, 80 + text_width("思维工具：" + tool) * 24)
+        rr(s, rx, 118, tw, 44, SOFT, radius=22)
+        icon(s, "bulb", rx + 14, 128, 24, ACCENT)
+        txt(s, rx + 46, 118, tw - 50, 44, f"思维工具：**{tool}**", 19, DARK, anchor="m", strong=ACCENT)
+        title = e.get("title", "")
+        txt(s, rx, 180, rw, 110, title, fit_px([title], rw, 110, 34, 24), "1F2933", True)
+        summ = e.get("summary", "")
+        txt(s, rx, 300, rw, 100, summ, fit_px([summ], rw, 100, 20, 15), "455A64")
+        ask = e.get("ask") or f"看完说说：“{tool}”这个思维工具，在你的学习或工作里能用在哪儿？"
+        rr(s, rx, 412, rw, 120, GREY_BG, radius=14)
+        icon(s, "messages", rx + 16, 428, 26, ACCENT)
+        txt(s, rx + 52, 426, rw - 68, 98, ask, fit_px([ask], rw - 68, 98, 19, 14), INK)
+        qr = qr_png(url)
+        if qr:
+            s.shapes.add_picture(str(qr), P(rx), P(548), P(120), P(120))
+            txt(s, rx + 136, 560, rw - 136, 30, "扫码在手机上观看", 18, DARK, True)
+            txt(s, rx + 136, 594, rw - 136, 60, url.replace("https://", ""), 13, MUTED)
+        base = (f"【建议 {math.ceil(video_minutes(e.get('duration')) + 2)} 分钟】课程思政 · 思维工具微课 {e['id']}"
+                f"（{e.get('duration', '')}）：点击封面或扫码播放，看完用右侧问题讨论 2 分钟。\n视频地址：{url}")
+        self.notes(s, base + ("\n" + notes if notes.strip() else ""))
+        self.ideology_done.add(e["id"])
+        return s
+
+    def ideology_for_section(self, sec):
+        """离开小节 sec 时，补上锚在这一节末尾、底稿里又没有手动放的微课"""
+        for e in self.ideology:
+            if e["id"] not in self.ideology_done and e["id"] not in self.ideology_manual and str(e["section"]) == sec:
+                self.ideology_slide(e)
+                self.total += video_minutes(e.get("duration")) + 2
+
     def cards_slide(self, sd):
         s = self.new()
         self.header(s, sd["title"])
@@ -1546,6 +1618,9 @@ class Deck:
         if sd["type"] == "activity":
             t = re.search(r"时间[：: ]*(\d+)", "\n".join(v[1] if k == "bullet" else str(v) for k, v in sd["items"]))
             return float(t.group(1)) if t else 5
+        if "ideology" in kinds:
+            e = next((e for e in self.ideology if e["id"] == dict(sd["items"]).get("ideology")), {})
+            return math.ceil(video_minutes(e.get("duration")) + 2)
         if "quiz" in kinds:
             return 1.5
         if "sim" in kinds:
@@ -1573,10 +1648,21 @@ class Deck:
                 m = re.match(r"^(\d+(?:\.\d+)*) +(.*)$", sd["title"])
                 self.sections.append((m.group(1), m.group(2)) if m else ("", sd["title"]))
         self.total = 0
+        self.ideology_manual = {v for sd in slides for k, v in sd["items"] if k == "ideology"}
         self.title_slide()
         mapped = False
         for sd in slides:
             t = sd["type"]
+            if sd["kind"] == "section" and self.cur_section:
+                self.ideology_for_section(self.cur_section)
+            if any(k == "ideology" for k, _ in sd["items"]):
+                e = next((e for e in self.ideology if e["id"] == dict(sd["items"]).get("ideology")), None)
+                if e:
+                    self.ideology_slide(e, sd["notes"])
+                    self.stamp(sd)
+                else:
+                    print(f"  ! slides/ideology.yml 里没有本章的微课 {dict(sd['items']).get('ideology')}，这页跳过")
+                continue
             if sd["kind"] == "section":
                 m = re.match(r"^(\d+(?:\.\d+)*) +", sd["title"])
                 self.cur_section = m.group(1) if m else ""
