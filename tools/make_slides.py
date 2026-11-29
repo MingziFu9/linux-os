@@ -25,7 +25,7 @@ from common import (BUILD, ROOT, admonition, chapter_by_num, chapter_heading, ch
                     plain, qr_png, safe_name, section, sim_png, sims_in, site_url)
 
 SLIDES = ROOT / "slides"
-FONT, MONO = "Microsoft YaHei", "Consolas"
+FONT, MONO = "Source Han Sans SC", "Consolas"   # 思源黑体（xdd 2026-11-29 定），讲课电脑需安装
 ACCENT, INK, MUTED, SOFT, LINE = "3F51B5", "263238", "78909C", "E8EAF6", "CFD8DC"
 W, H = Inches(13.333), Inches(7.5)
 MARGIN = Inches(0.6)
@@ -194,7 +194,7 @@ def parse_deck(src):
             title = line.split(" ", 1)[1].strip()
             m = TYPE_RE.search(title)
             cur = {"kind": "section" if line.startswith("# ") else "content", "title": TYPE_RE.sub("", title),
-                   "type": m.group(1) if m else "", "items": [], "notes": ""}
+                   "type": m.group(1) if m else "", "items": [], "notes": "", "goals": []}
             slides.append(cur)
             i += 1
             continue
@@ -222,7 +222,10 @@ def parse_deck(src):
             i = j
         else:
             m = re.match(r"^( *)(?:[-*]|\d+\.) +(.*)$", line)
-            if m:
+            g = re.match(r"^@(?:目标|goal)\s*[:：]?\s*([\d ,，、]+)$", line.strip())
+            if g:   # 目标对齐：活动、练习、实验页写 “@目标 1,3”
+                cur["goals"] += [int(x) for x in re.findall(r"\d+", g.group(1))]
+            elif m:
                 cur["items"].append(("bullet", (len(m.group(1)) // 2, m.group(2))))
             elif re.match(r"^!(sim|mermaid|quiz|ideology) +(\S+)", line):
                 k, v = re.match(r"^!(sim|mermaid|quiz|ideology) +(\S+)", line).groups()
@@ -1452,10 +1455,13 @@ class Deck:
         s = self.new()
         self.header(s, sd["title"], tag="课堂活动")
         items = sd["items"]
-        minutes, lines = "", []
+        minutes, lines, qr_url = "", [], ""
         for k, v in items:
             t = v[1] if k == "bullet" else v
-            if k in ("para", "bullet") and re.match(r"^(时间|用时|⏱)[：: ]*", t):
+            q = re.match(r"^(?:二维码|扫码)[：:] *(\S+)$", t) if k in ("para", "bullet") else None
+            if q:   # “自己动手”页：扫码直达教材动画、在线实验或指定题目；相对路径接在网站地址后面
+                qr_url = q.group(1) if q.group(1).startswith("http") else site_url(self.c) + q.group(1).lstrip("/")
+            elif k in ("para", "bullet") and re.match(r"^(时间|用时|⏱)[：: ]*", t):
                 minutes = re.sub(r"^(时间|用时|⏱)[：: ]*", "", t)
             elif k in ("bullet", "para"):
                 lines.append(t)
@@ -1463,8 +1469,14 @@ class Deck:
         num = re.match(r"(\d+)\s*(.*)", minutes)
         txt(s, 56, 250, 230, 110, num.group(1) if num else "⏱", 84, "FFFFFF", True, align="c", anchor="m")
         txt(s, 56, 360, 230, 40, (num.group(2) or "分钟") if num else minutes, 24, "FFFFFF", align="c")
-        icon(s, "users-group", 131, 150, 80, "FFFFFF")
-        txt(s, 56, 560, 230, 60, "计时开始", 18, SOFT, align="c")
+        qr = qr_png(qr_url) if qr_url else None
+        if qr:
+            txt(s, 56, 140, 230, 40, "自己动手", 24, "FFFFFF", True, align="c")
+            s.shapes.add_picture(str(qr), P(101), P(430), P(140), P(140))
+            txt(s, 56, 580, 230, 40, "扫码打开", 18, SOFT, align="c")
+        else:
+            icon(s, "users-group", 131, 150, 80, "FFFFFF")
+            txt(s, 56, 560, 230, 60, "计时开始", 18, SOFT, align="c")
         n = len(lines)
         gap = 16
         h = min(110, (540 - gap * (n - 1)) / max(n, 1))
@@ -1665,13 +1677,66 @@ class Deck:
             y += 64
         self.notes(s, sd["notes"])
 
+    # ---------- 上节回顾 ----------
+    def recall_slide(self, sd):
+        """开场 2–3 道快问快答，不看书作答；答案写在备注"""
+        s = self.new()
+        self.header(s, sd["title"] or "上节回顾", tag="开场")
+        qs = [v[1] for k, v in sd["items"] if k == "bullet" and v[0] == 0][:4]
+        rr(s, 56, 120, 230, 540, ACCENT, radius=18)
+        icon(s, "history", 131, 200, 80, "FFFFFF")
+        txt(s, 56, 320, 230, 50, "不看书", 30, "FFFFFF", True, align="c")
+        txt(s, 56, 372, 230, 40, "先想，再说", 22, "FFFFFF", align="c")
+        txt(s, 56, 560, 230, 60, "每题约 30 秒", 18, SOFT, align="c")
+        n, gap = len(qs), 16
+        h = min(130, (540 - gap * (n - 1)) / max(n, 1))
+        for i, q in enumerate(qs):
+            y = 120 + i * (h + gap)
+            rr(s, 316, y, 908, h, GREY_BG, radius=14)
+            circle(s, 336, y + h / 2 - 22, 44, ACCENT, str(i + 1), 20)
+            txt(s, 400, y, 800, h, q, fit_px([q], 800, h - 12, 26, 15), INK, anchor="m")
+        self.notes(s, sd["notes"])
+
+    # ---------- 出门条 ----------
+    def exit_slide(self, sd=None):
+        """下课前 1–2 分钟：每人写两句话，下次课开头回应"""
+        s = self.new()
+        self.header(s, "出门条", tag="下课前")
+        lines = [v[1] for k, v in sd["items"] if k == "bullet"] if sd else []
+        lines = lines or ["今天最重要的一点是……", "我还不太懂的是……"]
+        icons = ["bulb", "help-circle", "writing"]
+        n = len(lines)
+        w = (1168 - 24 * (n - 1)) / n
+        for i, l in enumerate(lines):
+            x = 56 + i * (w + 24)
+            rr(s, x, 150, w, 330, GREY_BG, radius=18)
+            icon(s, icons[i % 3], x + w / 2 - 40, 190, 80, ACCENT)
+            txt(s, x + 30, 300, w - 60, 150, l, fit_px([l], w - 60, 140, 30, 18), "1F2933", True, align="c", anchor="m")
+        rr(s, 56, 510, 1168, 110, SOFT, radius=18)
+        icon(s, "message-circle", 90, 535, 60, ACCENT)
+        txt(s, 170, 510, 1020, 110, "用 1 分钟写下来，发在直播聊天区或记在笔记本上；下次课开头老师挑几条回应。", 22, INK, anchor="m")
+        self.notes(s, (sd["notes"] if sd else "") or "【建议 2 分钟】请每位同学写两句话发在聊天区。课后浏览一遍，下次课开头用 2 分钟回应最集中的疑问。")
+
+    def goal_tag(self, goals):
+        """活动、练习页右上角标出对应的学习目标"""
+        s = self.prs.slides[-1]
+        t = "对应目标 " + " · ".join(str(g) for g in sorted(set(goals)))
+        w = 20 + text_width(t) * 14
+        pill = rr(s, 1224 - w, 48, w, 28, SOFT, radius=14)
+        tf = pill.text_frame
+        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        p = tf.paragraphs[0]
+        p.alignment = PP_ALIGN.CENTER
+        add_rich(p, t, 11.5, ACCENT, True)
+
     # ---------- 组装 ----------
     LAYOUTS = {"story": "story_slide", "question": "question_slide", "number": "number_slide",
                "compare": "compare_slide", "steps": "steps_slide", "concept": "concept_slide",
                "activity": "activity_slide", "lab": "lab_slide", "codex": "codex_slide",
                "terminal": "terminal_slide", "highlight": "highlight_slide", "next": "next_slide",
                "scene": "scene_slide", "matrix": "matrix_slide", "chart": "chart_slide", "timeline": "timeline_slide",
-               "cards": "cards_slide"}
+               "cards": "cards_slide", "recall": "recall_slide", "exit": "exit_slide"}
 
     # ---------- 课程思政 · 思维工具微课 ----------
     def ideology_slide(self, e, notes=""):
@@ -1783,6 +1848,10 @@ class Deck:
         self.ideology_manual = {v for sd in slides for k, v in sd["items"] if k == "ideology"}
         self.title_slide()
         mapped = False
+        has_exit = any(sd["type"] == "exit" for sd in slides)
+        goals_n = next((sum(1 for k, v in sd["items"] if k == "bullet" and v[0] == 0)
+                        for sd in slides if sd["title"] == "学习目标"), 0)
+        covered = set()
         for sd in slides:
             t = sd["type"]
             if sd["kind"] == "section" and self.cur_section:
@@ -1816,12 +1885,22 @@ class Deck:
             elif sd["title"] == "学习目标":
                 self.goals_slide(sd)
             elif sd["title"] == "下一章预告":
+                if not has_exit:
+                    self.exit_slide()
+                    self.total += 2
                 self.next_slide(sd)
             elif sd["title"] == f"{self.c.get('lab_word', '实验')}总览" and any(k == "table" for k, _ in sd["items"]):
                 self.lab_slide(sd)
             else:
                 self.content_slide(sd)
             self.stamp(sd)
+            if sd.get("goals"):
+                self.goal_tag(sd["goals"])
+                covered |= set(sd["goals"])
+        if goals_n and covered:
+            miss = [str(g) for g in range(1, goals_n + 1) if g not in covered]
+            print("  目标对齐：" + ("全部学习目标都有对应的活动或练习" if not miss else
+                  f"! 目标 {'、'.join(miss)} 还没有对应的活动或练习（在活动/练习页写 @目标 N）"))
         self.finish_page_numbers()
         return self.prs
 
