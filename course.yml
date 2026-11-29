@@ -21,6 +21,11 @@ labs_per_chapter: 3                   # 每章实验数；0 表示没有实验
 lab_section: 本章实验                 # 实验部分的二级标题
 lab_word: 实验                        # 每个实验的三级标题前缀（### 实验 N-M）
 frontier_title: AI 与 Linux           # 每章“前沿”小节的名称
+slides:                               # 课件的课程特色（系列统一版式见 tools/make_slides.py）
+  family: 系统                        # 课程群：基础 / 系统 / 数据 / 模型 / 应用，决定主题色
+  case: 星火 AI 小组服务器运维 · 实习运维小许   # 封面“贯穿案例”
+  character: xiaoxu                   # 故事页默认人物插画 slides/images/xiaoxu.png
+  prompt: "xiaoxu@xinghuo:~$"         # 终端页的命令提示符
 certificates:
   - name: 华为认证 openEuler 工程师（HCIA-openEuler）
     issuer: 华为技术有限公司，考试代码 H12-611
