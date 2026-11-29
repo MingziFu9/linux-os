@@ -419,7 +419,8 @@ def plain_keep(s):
     s = re.sub(r'<sup class="cite">.*?</sup>', "", s)
     s = re.sub(r"\[([^\]]+)\]\([^)]*\)(\{[^}]*\})?", r"\1", s)
     s = re.sub(r"\{ *[.#:a-z][^}]*\}", "", s)
-    s = re.sub(r"<[^>]+>", "", s)
+    s = "".join(part if part.startswith("`") else re.sub(r"<[^>]+>", "", part)   # 代码里的 <class 'int'> 要保留
+                for part in re.split(r"(`[^`]*`)", s))
     return s.replace("&lt;", "<").replace("&gt;", ">")  # 想在页面上显示尖括号时写 &lt; &gt;
 
 
@@ -847,12 +848,17 @@ class Deck:
         txt(s, 64, 200, 460, 40, f"第 {h['num']} 章", 30, "FFFFFF")
         tw = text_width(h["title"])
         size = 52 if tw <= 6 else min(52, 430 / FS / (tw / 2)) if tw <= 14 else 38
-        txt(s, 64, 250, 460, 200, h["title"], size, "FFFFFF", True, spacing=1.1)
+        ttl = h["title"]
+        if "：" in ttl and tw > 10:  # 长标题在冒号后换行，避免从词中间断开
+            a, b = ttl.split("：", 1)
+            ttl = a + "：\n" + b
+            size = min(52, 430 / FS / max(text_width(a) + 1, text_width(b))) if max(text_width(a) + 1, text_width(b)) <= 14 else 38
+        txt(s, 64, 250, 460, 200, ttl, size, "FFFFFF", True, spacing=1.1)
         info = f"理论 {h['theory']} 学时" + (f" · 实验 {h['lab']} 学时" if h.get("lab") else "")
         txt(s, 64, 470, 460, 30, info, 18, "FFFFFF")
         if self.logo.exists():
             s.shapes.add_picture(str(self.logo), P(64), P(636), P(36), P(36))
-        txt(s, 112, 634, 420, 40, "OUGZ AI STUDIO\n人工智能技术应用专业 · 系列课件", 12, "FFFFFF", spacing=1.2)
+        txt(s, 112, 634, 420, 40, "OUGZ AI STUDIO\n" + self.c.get("series", "人工智能技术应用专业 · 系列课件"), 12, "FFFFFF", spacing=1.2)
         case = self.meta.get("case") or self.cfg.get("case")
         if case:
             label = f"贯穿案例：{case}"
@@ -913,6 +919,8 @@ class Deck:
             d = min(64, w - 28)
             badge(s, ic, x + (w - d) / 2, 172, d, "FFFFFF" if lab else ACCENT, DARK if lab else "FFFFFF")
             txt(s, x + 10, 256, w - 20, 40, no or "实验", 28 if w > 120 else 22, col_n, True, align="c")
+            if w < 160 and "：" in name and len(name) > 6:   # 窄格子只放冒号前的短名，避免一字一行
+                name = name.split("：")[0]
             size = fit_px([name], w - 20, 130, 21, 14)
             txt(s, x + 10, 304, w - 20, 130, name, size, col_t, True, align="c")
             if i < n - 1:
@@ -1245,18 +1253,28 @@ class Deck:
         stem = q["stem"].replace("（　　）", "（    ）")
         tag = rr(s, 56, 120, 100, 34, SOFT, radius=10)
         txt(s, 56, 120, 100, 34, q["kind"] + "题", 18, DARK, True, align="c", anchor="m")
-        size = fit_px([stem], 1168, 150, 32, 20)
-        txt(s, 56, 170, 1168, 150, stem, size, "1F2933", True)
         opts = q["options"] or (["√ 正确", "× 错误"] if q["kind"] == "判断" else [])
-        if q["kind"] == "多选":
-            tag_text = "多选题"
-        cols = 2 if len(opts) > 2 or max(text_width(o) for o in opts) < 30 else 1
+        if q["kind"] == "判断" and [o.strip() for o in opts] == ["√", "×"]:
+            opts = ["√ 正确", "× 错误"]
+        code = q.get("code", "")
+        if code:
+            # 题干带代码：题干一行，代码在左，选项在右排成一列
+            txt(s, 56, 170, 1168, 60, stem, fit_px([stem], 1168, 60, 30, 20), "1F2933", True)
+            nl = code.count("\n") + 1
+            ch = min(420, nl * 34 + 40)
+            self.code(s, code, P(56), P(250), P(600), P(ch), numbers=True)
+            cols, x0, wide, y0, area = 1, 690, 534, 250, 410
+        else:
+            size = fit_px([stem], 1168, 150, 32, 20)
+            txt(s, 56, 170, 1168, 150, stem, size, "1F2933", True)
+            cols = 2 if len(opts) > 2 or max(text_width(o) for o in opts) < 30 else 1
+            x0, wide, y0, area = 56, 1168, 340, 320
         rows = math.ceil(len(opts) / cols)
-        ow, oh = (1168 - (cols - 1) * 24) / cols, min(96, (320 - (rows - 1) * 16) / rows)
+        ow, oh = (wide - (cols - 1) * 24) / cols, min(96, (area - (rows - 1) * 16) / rows)
         for i, o in enumerate(opts):
             m = re.match(r"^([A-H√×])[.．、 ]\s*(.*)$", o)
             letter, body = (m.group(1), m.group(2)) if m else (chr(65 + i), o)
-            x, y = 56 + (i % cols) * (ow + 24), 340 + (i // cols) * (oh + 16)
+            x, y = x0 + (i % cols) * (ow + 24), y0 + (i // cols) * (oh + 16)
             rr(s, x, y, ow, oh, GREY_BG, radius=14)
             circle(s, x + 18, y + oh / 2 - 22, 44, ACCENT, letter, 20)
             txt(s, x + 80, y, ow - 96, oh, body, fit_px([body], ow - 96, oh - 10, 24, 15), INK, anchor="m")
@@ -1587,9 +1605,12 @@ class Deck:
         for k, l in enumerate(lines):
             p = tf.paragraphs[0] if k == 0 else tf.add_paragraph()
             p.line_spacing = 1.2
-            if l.startswith("$ ") or l == "$":
-                m = re.match(r"^\$ ?(.*?)(\s+#\s*.*)?$", l)
-                r = p.add_run(); r.text = prompt + " "; style_run(r, size, "4ADE80", True, mono=True)
+            pm = re.match(r"^(\$|>>>|\.\.\.|>)(?: |$)", l)
+            if pm:
+                # $ 用课程设定的提示符；>>>、...、>（命令行）原样显示
+                shown = prompt if pm.group(1) == "$" else pm.group(1)
+                m = re.match(r"^(?:\$|>>>|\.\.\.|>) ?(.*?)(\s+#\s*.*)?$", l)
+                r = p.add_run(); r.text = shown + " "; style_run(r, size, "4ADE80", True, mono=True)
                 r = p.add_run(); r.text = m.group(1); style_run(r, size, "FFFFFF", True, mono=True)
                 if m.group(2):
                     r = p.add_run(); r.text = m.group(2); style_run(r, size, "FBBF24", mono=True)
@@ -1664,10 +1685,10 @@ class Deck:
         rect(s, 0, 0, W, H, DARK)
         rect(s, 0, 0, P(14), H, ACCENT)
         lines = [v[1] for k, v in sd["items"] if k == "bullet"]
-        last = lines[-1] if lines and re.match(r"^第 *\d+ *章", lines[-1]) else ""
+        last = lines[-1] if lines and (re.match(r"^第 *\d+ *章", lines[-1]) or sd["title"] != "下一章预告") else ""
         body = [l for l in lines if l != last]
         icon(s, "player-track-next", 1040, 420, 180, ACCENT)
-        txt(s, 90, 90, 1100, 40, "下一章预告", 26, "C9D1E6")
+        txt(s, 90, 90, 1100, 40, sd["title"], 26, "C9D1E6")
         if last:
             txt(s, 90, 140, 1100, 90, last.replace("**", ""), 46, "FFFFFF", True)
         y = 290
@@ -1758,7 +1779,8 @@ class Deck:
         icon(s, "player-play", x + 42, y + h - 78, 36, "FFFFFF")
         pill = rr(s, x + w - 104, y + h - 46, 92, 34, "1F2933", radius=17)
         txt(s, x + w - 104, y + h - 46, 92, 34, e.get("duration", ""), 18, "FFFFFF", True, align="c", anchor="m")
-        where = f"网页教材第 {e['chapter']} 章 · {e['section']} {e.get('section_title', '')} 末尾"
+        st = e.get('section_title', '')
+        where = f"网页教材第 {e['chapter']} 章 · {e['section']} {st if len(st) <= 10 else ''} 末尾".replace("  ", " ")
         txt(s, x, 520, w, 28, f"微课 {e['id']} · {where}", 16, MUTED)
         txt(s, x, 550, w, 24, "点击封面播放（需联网）；视频片头片尾标有 AI 生成", 14, MUTED)
         # 右侧
@@ -1790,7 +1812,7 @@ class Deck:
     def ideology_for_section(self, sec):
         """离开小节 sec 时，补上锚在这一节末尾、底稿里又没有手动放的微课"""
         for e in self.ideology:
-            if e["id"] not in self.ideology_done and e["id"] not in self.ideology_manual and str(e["section"]) == sec:
+            if e["id"] not in self.ideology_done and e["id"] not in self.ideology_manual and (str(e["section"]) == sec or str(e["section"]).startswith(sec + ".")):
                 self.ideology_slide(e)
                 self.total += video_minutes(e.get("duration")) + 2
 
@@ -1824,7 +1846,7 @@ class Deck:
             return 4
         if sd["title"] == "学习目标":
             return 1
-        if sd["title"] == "下一章预告":
+        if sd["title"] in ("下一章预告", "课程展望"):
             return 1
         return self.MINUTES.get(sd["type"], 2 if kinds & {"table", "mermaid", "code", "image"} else 1.5)
 
@@ -1884,7 +1906,7 @@ class Deck:
                 mapped = True
             elif sd["title"] == "学习目标":
                 self.goals_slide(sd)
-            elif sd["title"] == "下一章预告":
+            elif sd["title"] in ("下一章预告", "课程展望"):
                 if not has_exit:
                     self.exit_slide()
                     self.total += 2
