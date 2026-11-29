@@ -259,6 +259,7 @@ GREY_BG, GOOD_BG, GOOD, BAD_BG, BAD = "F3F5F7", "ECFDF5", "047857", "FEF2F2", "B
 HL_COLORS = ["FDE68A", "BFDBFE", "BBF7D0", "FBCFE8", "DDD6FE", "FED7AA"]
 ASSETS = ROOT / "tools" / "assets"
 FS = 1.0
+BODY_MIN_PT, NOTE_MIN_PT = 18, 15
 
 
 def eff(px):
@@ -537,7 +538,7 @@ def balance(text, width_px, size_px, min_last=3):
     return "\v".join(fixed)
 
 
-def fit_size(lines, width, height, biggest=24, smallest=15):
+def fit_size(lines, width, height, biggest=24, smallest=18):
     """找一个让全部文字放得下的字号（磅）。lines: [(缩进层级, 文本)]"""
     for size in range(biggest, smallest - 1, -1):
         per_line = (width / 12700 - 20) / size          # 每行能放多少个汉字（EMU → 磅）
@@ -557,7 +558,9 @@ def text_need(lines, width, size):
 
 def fit_px(texts, w, h, biggest, smallest=12, gap=0.5):
     """fit_size 的像素版：返回字号（像素）"""
-    return inv_eff(fit_size([(0, t) for t in texts], P(w), P(h), int(eff(biggest) * 0.75), max(int(eff(smallest) * 0.75), 8)) / 0.75)
+    floor = BODY_MIN_PT if smallest >= 15 else NOTE_MIN_PT   # 正文最小 18pt，卡片说明/图注最小 15pt（xdd 2026-11-29）
+    lo = max(int(eff(smallest) * 0.75), floor)
+    return inv_eff(fit_size([(0, t) for t in texts], P(w), P(h), max(int(eff(biggest) * 0.75), lo), lo) / 0.75)
 
 
 def textbox(slide, x, y, w, h, lines, size=None, color=INK, bullets=True, anchor=MSO_ANCHOR.TOP):
@@ -1352,7 +1355,7 @@ class Deck:
         n = max(1, len(cols))
         gap = 28
         w = (1168 - gap * (n - 1)) / n
-        size = min([fit_size(c["lines"], P(w - 56), P(440), 22, 15) for c in cols if c["lines"]] or [24])
+        size = min([fit_size(c["lines"], P(w - 56), P(440), 22, 18) for c in cols if c["lines"]] or [24])
         need = max([text_need(c["lines"], P(w - 56), size) for c in cols] or [0]) / 0.75   # 像素
         ch = min(555, max(260, need * 1.15 + 120))
         top = 115 + (555 - ch) / 3
@@ -1435,7 +1438,7 @@ class Deck:
             txt(s, 90, 220, 1000, 66, "\n".join(defs), fit_px(defs, 1000, 66, 22, 15), "FFFFFF", strong=SOFT, anchor="m")
         bw = 700 if quotes else 1168
         if bullets:
-            textbox(s, P(64), P(320), P(bw - 20), P(350), bullets, size=fit_size(bullets, P(bw - 20), P(340), 24, 14))
+            textbox(s, P(64), P(320), P(bw - 20), P(350), bullets, size=fit_size(bullets, P(bw - 20), P(340), 24, 18))
         if quotes:
             x = 56 + bw + 24
             rr(s, x, 320, 1224 - x, 350, SOFT, radius=18)
@@ -1640,7 +1643,7 @@ class Deck:
             x += 34 + text_width(lab) * 18 + 30
         if bullets:
             y += 50
-            textbox(s, P(56), P(y), P(1168), P(668 - y), bullets, size=fit_size(bullets, P(1168), P(660 - y), 22, 13))
+            textbox(s, P(56), P(y), P(1168), P(668 - y), bullets, size=fit_size(bullets, P(1168), P(660 - y), 22, 18))
         self.notes(s, sd["notes"])
 
     # ---------- 下一章预告 ----------
@@ -1707,7 +1710,7 @@ class Deck:
         ask = e.get("ask") or f"看完说说：“{tool}”这个思维工具，在你的学习或工作里能用在哪儿？"
         rr(s, rx, 412, rw, 120, GREY_BG, radius=14)
         icon(s, "messages", rx + 16, 428, 26, ACCENT)
-        txt(s, rx + 52, 426, rw - 68, 98, ask, fit_px([ask], rw - 68, 98, 19, 14), INK)
+        txt(s, rx + 52, 426, rw - 68, 98, ask, fit_px([ask], rw - 68, 98, 20, 15), INK)
         qr = qr_png(url)
         if qr:
             s.shapes.add_picture(str(qr), P(rx), P(548), P(120), P(120))
