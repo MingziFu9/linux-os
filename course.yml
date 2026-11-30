@@ -61,3 +61,54 @@ lesson_plan:
   online_ratio: 0.8                   # 线上学时占比（开放大学以线上为主，按实际改）
   teacher: ""                         # 授课教师，留空则教案上留出填写位置
   school: ""                          # 学校名称，留空则不显示
+
+# 首页“先玩一玩”轮播：按轮播顺序写，第 1 个放画面最震撼的。sim 是 docs/sims/ 下的目录名，hook 是一句问句，play 是一句玩法；
+# steps 是录短视频时自动做的操作（写法见 编写规范.md“首页轮播”）。改完运行 python tools/showcase.py record 重录视频。
+showcase_tagline: "不装虚拟机，在网页里敲下第一条 Linux 命令"
+showcase:
+  - sim: terminal
+    hook: "打开网页就有一台 Linux，随便敲不怕弄坏"
+    play: "40 多条常用命令，配好练习场景。"
+    vw: 860
+    steps:
+      - ["type", "#cmd", "ls -l\n", {"enterHold": 1}]
+      - ["type", "#cmd", "cat /etc/os-release\n", {"enterHold": 1.2}]
+      - ["poster"]
+      - ["type", "#cmd", "whoami\n", {"enterHold": 1}]
+  - sim: linux-layers
+    hook: "一条命令要穿过几层，才能到达硬件？"
+    play: "点一层，看它负责什么。"
+    vw: 900
+    steps:
+      - ["click", "运行 ls", {"hold": 0.6}]
+      - ["click", "下一步 ▶", {"n": 5, "gap": 0.8, "hold": 1}]
+      - ["poster"]
+  - sim: distro-tree
+    hook: "Ubuntu、统信 UOS、麒麟是什么亲戚？"
+    play: "点一个发行版，看它的来历和包管理器。"
+    steps:
+      - ["click", {"text": "Ubuntu", "exact": true}, {"hold": 1}]
+      - ["click", {"text": "openEuler", "exact": true}, {"hold": 1}]
+      - ["poster"]
+      - ["click", {"text": "Rocky Linux", "exact": true}, {"hold": 1}]
+      - ["click", {"text": "银河麒麟服务器版", "exact": true}, {"hold": 1.2}]
+  - sim: pipeline
+    hook: "一行命令，从上万行日志里揪出访问最多的人"
+    play: "每加一节管道，数据少一圈。"
+    vw: 900
+    steps:
+      - ["click", "下一步 ▶", {"n": 4, "gap": 0.9, "hold": 1}]
+      - ["poster"]
+      - ["click", "哪些页面 404？", {"hold": 0.6}]
+      - ["click", "一步到底", {"hold": 1.2}]
+  - sim: perm-calc
+    hook: "rwxr-xr-x 和 755 到底是什么关系？"
+    play: "点格子，数字和字母同时变。"
+    vw: 860
+    steps:
+      - ["click", "755", {"hold": 1}]
+      - ["click", "600", {"hold": 1}]
+      - ["click", "777", {"hold": 1}]
+      - ["poster"]
+      - ["click", "2775", {"hold": 1}]
+      - ["click", "1777", {"hold": 1}]

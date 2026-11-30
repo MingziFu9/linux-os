@@ -152,6 +152,22 @@ Linux 内核采用 [**GPL**](../../appendix/glossary.md#g-GPL "GNU 通用公共�
 !!! tip "开源不等于“没人负责”"
     企业用的 Linux 往往有公司提供付费技术支持，比如红帽公司的 RHEL、Canonical 公司为 Ubuntu 提供的长期维护服务，国内也有麒麟软件、统信软件等公司。开源指的是代码公开，不代表出了问题没人管。
 
+??? microvideo "思维工具微课｜一个学生的业余项目，怎么撑起了全世界的服务器？　4 分 45 秒"
+
+    <video class="mv-video" controls preload="none" playsinline poster="../../assets/video/l1.jpg">
+      <source src="../../assets/video/l1.mp4" type="video/mp4">
+    </video>
+
+    **这一集的思维工具：权衡表。** 什么时候用：几条路都有道理时。怎么用：列出每条路的得与失。局限：情况变了要重新填。
+
+    **看完选两件做：**
+
+    - 玩一玩：看发行版家族图。
+    - 审一审 AI：让它列两种系统的得失。
+    - 想一想自己：为一个决定填权衡表。
+
+    <p class="mv-note">本片配音和部分画面由 AI 生成。</p>
+
 ## 1.3 Linux 的体系结构 { #13 }
 
 ### 1.3.1 四层结构 { #131 }
