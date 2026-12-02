@@ -4,7 +4,7 @@
 - id: L1
   title: 一个学生的业余项目，怎么撑起了全世界的服务器？
   tool: 权衡表
-  duration: '4:45'
+  duration: '2:58'
   summary: 从 Linux 的诞生看开源与闭源的得失，学会用权衡表比较几条都有道理的路。
   chapter: 1
   section: '1.2'
@@ -14,7 +14,7 @@
 - id: L2
   title: rm -rf 之前，停一秒
   tool: 先留退路
-  duration: '4:44'
+  duration: '2:51'
   summary: 一次误删主服务器数据的真实事故，提醒执行危险命令前先确认、先备份。
   chapter: 3
   section: '3.2'
@@ -24,7 +24,7 @@
 - id: L3
   title: chmod 777，图省事？
   tool: 先留退路
-  duration: '4:25'
+  duration: '2:39'
   summary: 把权限改成 777 让网站能用了，却给攻击者留了门：省事之前先想退路。
   chapter: 5
   section: '5.4'
@@ -35,7 +35,7 @@
 - id: L4
   title: 凌晨的定时任务，跑了没有？
   tool: 把错误当线索
-  duration: '4:14'
+  duration: '2:34'
   summary: 备份任务一个月从没成功过却没人知道，学会从日志和报错里找线索。
   chapter: 7
   section: '7.6'
@@ -45,7 +45,7 @@
 - id: L5
   title: 脚本写完，就算完成了吗？
   tool: 验收标准先行
-  duration: '4:26'
+  duration: '2:35'
   summary: 脚本在一台机器上没问题，换台机器却删光了文件：先定好验收标准再动手。
   chapter: 10
   section: '10.10'

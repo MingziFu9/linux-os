@@ -672,7 +672,7 @@ xiaoxu@xinghuo:~$ ~/backup.sh
 
 系统级的定时任务在 `/etc/crontab` 和 `/etc/cron.d/`、`/etc/cron.daily/` 等目录里，格式多一个“用户名”字段。比如 `/etc/cron.daily/` 下的 `apt-compat`、`dpkg`、`man-db` 是系统每天自动做的维护工作。
 
-??? microvideo "思维工具微课｜凌晨的定时任务，跑了没有？　4 分 14 秒"
+??? microvideo "思维工具微课｜凌晨的定时任务，跑了没有？　2 分 34 秒"
 
     <video class="mv-video" controls preload="none" playsinline poster="../../assets/video/l4.jpg">
       <source src="../../assets/video/l4.mp4" type="video/mp4">

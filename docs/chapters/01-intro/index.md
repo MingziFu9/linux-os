@@ -100,7 +100,7 @@ xiaoxu@xinghuo:~$
 - **家里的小设备**：无线路由器、智能电视、网络摄像头、汽车的中控屏，很多也是 Linux。
 - **人工智能**：训练和运行大模型的 GPU 服务器、学校机房的 A40 服务器，都装着 Linux。
 
-所以，学 AI 绕不开 Linux：后面的《大数据技术处理技术》《机器学习》《神经网络与深度学习》，只要涉及服务器，就要在 Linux 上敲命令。这门课就是为它们打基础的。
+所以，学 AI 绕不开 Linux：后面的《大数据处理技术》《机器学习》《神经网络与深度学习》，只要涉及服务器，就要在 Linux 上敲命令。这门课就是为它们打基础的。
 
 ## 1.2 Linux 的来历 { #12 }
 
@@ -152,7 +152,7 @@ Linux 内核采用 [**GPL**](../../appendix/glossary.md#g-GPL "GNU 通用公共�
 !!! tip "开源不等于“没人负责”"
     企业用的 Linux 往往有公司提供付费技术支持，比如红帽公司的 RHEL、Canonical 公司为 Ubuntu 提供的长期维护服务，国内也有麒麟软件、统信软件等公司。开源指的是代码公开，不代表出了问题没人管。
 
-??? microvideo "思维工具微课｜一个学生的业余项目，怎么撑起了全世界的服务器？　4 分 45 秒"
+??? microvideo "思维工具微课｜一个学生的业余项目，怎么撑起了全世界的服务器？　2 分 58 秒"
 
     <video class="mv-video" controls preload="none" playsinline poster="../../assets/video/l1.jpg">
       <source src="../../assets/video/l1.mp4" type="video/mp4">

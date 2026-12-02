@@ -171,13 +171,13 @@ xiaoxu@xinghuo:~/xinghuo$ rm -r code_bak
     2. 不确定时用 `rm -i`；
     3. **绝不**在 `rm -rf` 后面写 `/`、`~`、`*` 这种范围很大的参数，也不要在 root 身份下随手 `rm -rf`。一个多余的空格就可能酿成大祸：本想删除 `~/tmp/a`，写成了 `rm -rf ~ /tmp/a`（`~` 后面多了空格），结果会把你的整个家目录删光。
 
-??? microvideo "思维工具微课｜rm -rf 之前，停一秒　4 分 44 秒"
+??? microvideo "思维工具微课｜rm -rf 之前，停一秒　2 分 51 秒"
 
     <video class="mv-video" controls preload="none" playsinline poster="../../assets/video/l2.jpg">
       <source src="../../assets/video/l2.mp4" type="video/mp4">
     </video>
 
-    **这一集的思维工具：先留退路。** 什么时候用：删除、覆盖、批量改。局限：留退路要花功夫。
+    **这一集的思维工具：先留退路。** 什么时候用：删除、覆盖、批量改。第一问：错了能退回吗。第二问：退路试过吗。第三问：权限刚好够用吗。局限：留退路要花功夫。
 
     **看完选两件做：**
 

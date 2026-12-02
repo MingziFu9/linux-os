@@ -328,7 +328,7 @@ userdel: tmpuser mail spool (/var/mail/tmpuser) not found
 动画：谁能打开这个文件。选择场景、用户和操作，左边显示判断过程，`ls -l` 中实际用到的那一组会高亮；右边是终端里会看到的结果。
 { .sim-caption }
 
-??? microvideo "思维工具微课｜chmod 777，图省事？　4 分 25 秒"
+??? microvideo "思维工具微课｜chmod 777，图省事？　2 分 39 秒"
 
     <video class="mv-video" controls preload="none" playsinline poster="../../assets/video/l3.jpg">
       <source src="../../assets/video/l3.mp4" type="video/mp4">
